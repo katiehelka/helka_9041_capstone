@@ -1,0 +1,1806 @@
+---
+title: "Helka_Capstone_9041"
+author: "Katelyn Helka"
+date: today
+
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-tools: true
+    embed-resources: true
+    theme: cosmo
+    html-math-method: katex
+execute:
+  echo: true
+  warning: false
+  message: false
+  fig-width: 8
+  fig-height: 4.4
+---
+
+# Set Up
+
+### Loading the Data Set and Libraries Needed to Clean the Data
+
+```{r}
+#| label: Setup Clean
+
+shed_raw <- read.csv("public2025.csv")
+
+library(tidyverse)
+library(janitor)
+
+n <- nrow(shed_raw)
+
+```
+
+```{r}
+#| label: Selecting Variables of Interest
+#| include: False
+
+# *Please Note:* Not all variables will be used in this analysis but they are the variables I'm interested in for my research as a whole and so I will include them in the cleaned script.
+
+shed_raw_clean <- clean_names(shed_raw)
+
+shed_selected <- shed_raw_clean |>
+  select(
+#Financial Well-Being (CFPB short form)
+    b0_a, b0_b, b0_c, b1_a, b1_b,
+
+# Fraud & Scams
+    bk1,                                          # has checking/savings/MMA
+    bk2_a, bk2_b, bk2_c, bk2_d, bk2_e, bk2_f,     # alternative financial service use (past 12mo)
+    bk47_a, bk47_b,                               # experienced credit card fraud / other fraud
+    bk48,                                         # did you lose money to fraud (incl. "don't know")
+    bk49a, bk49b,                               # $ lost / $ recovered
+    bk53_a, bk53_b, bk53_c, bk53_d, bk53_e, bk53_f, bk53_g, bk53_h, bk53_i, bk53_j,  # payment method involved
+    bk54_a, bk54_b, bk54_c, bk54_d, bk54_e, bk54_f,   # P2P service involved
+    bk55,                                         # contacted bank/financial co. for help
+    bk56_a, bk56_b, bk56_c,                       # bank actions taken (freeze/close/switch)
+    bk57_a, bk57_b, bk57_c,                       # notified police / credit bureau / govt agency
+    bk50,                                         # time spent recovering from fraud
+
+    # Credit
+    a6,                                           # confidence would be approved if applied today
+    a0,                                           # applied for any credit, past 12mo
+    a7_a, a7_b, a7_c, a7_d, a7_e, a7_f,           # type of credit applied for
+    a0b,                                          # desired credit but chose not to apply
+    a1_a, a1_b, a1_c,                             # turned down / approved for less / put off applying
+    a8_a, a8_b, a8_c, a8_d, a8_e, a8_f,           # turned down/offered less, by credit type
+    a2,                                           # didn't apply because feared denial
+    ppfs1482,                                     # self-assessed credit score band (incl. "don't know")
+
+    # Investments and Savings
+    dc4,                                          # comfort managing own investments
+    fl0,                                          # risk tolerance (0-10)
+    i0_a, i0_b, i0_c, i0_d, i0_e, i0_f,           # income sources (wages/interest/SS/SSI/unemp/pension)
+    i40,                                          # total household income, 15-category
+    i20,                                          # monthly spending vs. income
+    i21_a, i21_b,                                 # income / spending change vs. 1 year ago
+    ef1, ef2, ef7, ef7a,                          # emergency fund measures
+    ppfs1460, ppfs1461, ppfs1462, ppfs1463, ppfs1613, ppfs1464,  # investment decision style
+    ppfs0549, ppfs1493,                           # has retirement account / HSA
+    ppfs2342, ppfs2309, ppfs2340, ppfs2343, ppfs2344, ppfs2345,  # investment account types held
+    ppfsasset,                                    # total household savings/investable assets (banded)
+    ppfs0001,                                     # who makes household financial decisions
+
+  # Demographics (controls)
+    ppagecat, ppagect4, ppeduc5, ppeducat, ppemploy, ppethm,
+    ppgender, pphhsize, pphouse4, ppinc7, ppmarit5, pppa1634,
+    pppa_lgb, ppracem
+  )
+```
+
+```{r}
+#| label: variable names
+#| include: False
+
+shed_clean <- shed_selected %>%
+  rename(
+    # Financial Well-Being (CFPB 5-item short form)
+    wb_1 = b0_a, wb_2 = b0_b, wb_3 = b0_c, wb_4 = b1_a, wb_5 = b1_b,
+
+    # Fraud & Scams
+    has_bank_account      = bk1,
+    altfin_money_order    = bk2_a,
+    altfin_check_nonbank  = bk2_b,
+    altfin_payday_loan    = bk2_c,
+    altfin_pawn_title_loan = bk2_d,
+    altfin_tax_refund_adv = bk2_e,
+    altfin_overdraft      = bk2_f,
+    fraud_cc_experienced     = bk47_a,
+    fraud_other_experienced  = bk47_b,
+    fraud_lost_money         = bk48,
+    fraud_amount_lost        = bk49a,
+    fraud_amount_recovered   = bk49b,
+    fraud_pay_debit       = bk53_a, fraud_pay_crypto = bk53_b,
+    fraud_pay_zelle_etc   = bk53_c, fraud_pay_wire_service = bk53_d,
+    fraud_pay_bank_wire   = bk53_e, fraud_pay_giftcard = bk53_f,
+    fraud_pay_check       = bk53_g, fraud_pay_cashier_check = bk53_h,
+    fraud_pay_cash        = bk53_i, fraud_pay_other = bk53_j,
+    fraud_p2p_zelle   = bk54_a, fraud_p2p_paypal = bk54_b,
+    fraud_p2p_venmo   = bk54_c, fraud_p2p_cashapp = bk54_d,
+    fraud_p2p_applecash = bk54_e, fraud_p2p_other = bk54_f,
+    fraud_contacted_bank  = bk55,
+    fraud_bank_froze_acct   = bk56_a,
+    fraud_bank_closed_acct  = bk56_b,
+    fraud_bank_switched     = bk56_c,
+    fraud_notified_police        = bk57_a,
+    fraud_notified_credit_bureau = bk57_b,
+    fraud_notified_gov_agency    = bk57_c,
+    fraud_time_spent_recovering  = bk50,
+
+    # Credit
+    credit_approval_confidence = a6,
+    credit_applied             = a0,
+    credit_apply_cc       = a7_a, credit_apply_auto = a7_b,
+    credit_apply_studentloan = a7_c, credit_apply_mortgage = a7_d,
+    credit_apply_heloc    = a7_e, credit_apply_other = a7_f,
+    credit_desired_no_apply = a0b,
+    credit_turned_down         = a1_a,
+    credit_approved_less       = a1_b,
+    credit_discouraged_apply   = a1_c,
+    credit_turndown_cc       = a8_a, credit_turndown_auto = a8_b,
+    credit_turndown_studentloan = a8_c, credit_turndown_mortgage = a8_d,
+    credit_turndown_heloc    = a8_e, credit_turndown_other = a8_f,
+    credit_no_apply_feared_denial = a2,
+    credit_score = ppfs1482,
+
+    # Investments and Savings
+    invest_mgmt_comfort   = dc4,
+    risk_tolerance        = fl0,
+    income_src_wages = i0_a, income_src_interest_div = i0_b,
+    income_src_socsec = i0_c, income_src_ssi_tanf = i0_d,
+    income_src_unemployment = i0_e, income_src_pension = i0_f,
+    income_15cat          = i40,
+    spending_vs_income     = i20,
+    income_change_yoy      = i21_a,
+    spending_change_yoy    = i21_b,
+    emerg_fund_set_aside   = ef1,
+    emerg_fund_cover_3mo   = ef2,
+    emerg_max_expense_savings     = ef7,
+    emerg_max_expense_savings_alt = ef7a,
+    invest_style_ownresearch   = ppfs1460,
+    invest_style_brokerage_fee = ppfs1461,
+    invest_style_broker_comm   = ppfs1462,
+    invest_style_planner       = ppfs1463,
+    invest_style_robo          = ppfs1613,
+    invest_style_other         = ppfs1464,
+    has_retirement_account = ppfs0549,
+    has_hsa                = ppfs1493,
+    has_brokerage_account  = ppfs2342,
+    has_employer_pension   = ppfs2309,
+    has_529                = ppfs2340,
+    has_outside_investments = ppfs2343,
+    has_crypto_exchange_acct = ppfs2344,   
+    has_other_investment_acct = ppfs2345,
+    total_investable_assets = ppfsasset,
+    financial_decision_maker = ppfs0001,
+
+    # Demographics
+    age_cat      = ppagecat,
+    age_cat4     = ppagect4,
+    educ5        = ppeduc5,
+    educ_cat     = ppeducat,
+    employ       = ppemploy,
+    ethnicity    = ppethm,
+    gender       = ppgender,
+    hh_size      = pphhsize,
+    house_type   = pphouse4,
+    income       = ppinc7,
+    marital      = ppmarit5,
+    sex_at_birth = pppa1634,
+    sexual_orientation = pppa_lgb,
+    race_census  = ppracem
+  )
+
+```
+
+```{r}
+#| label: Output labels
+#| include: False
+
+# *Please note:* Most NAs in this dataset are structural skip logic (e.g., bk53-57 only asked of the ~1,093 who experienced fraud in bk47). Therefore, those will be NA for "not applicable," not "missing data."
+
+# ORDINAL / LIKERT ITEMS
+
+shed_clean <- shed_clean |>
+  mutate(
+    # Financial Wellbeing
+across(wb_1:wb_3, ~ factor(
+      str_trim(.),
+      levels = c("Completely", "Very well", "Somewhat", "Very little", "Not at all"),
+      ordered = TRUE
+    )),
+across(wb_4:wb_5, ~ factor(
+      str_trim(.),
+      levels = c("Always", "Often", "Sometimes", "Rarely", "Never"),
+      ordered = TRUE
+    )),
+
+    # Credit approval confidence
+    credit_approval_confidence = factor(
+      str_trim(credit_approval_confidence),
+      levels = c("Very confident", "Somewhat confident", "Not confident"),
+      ordered = TRUE
+    ),
+
+    # Credit score 
+    credit_score = factor(
+      str_trim(credit_score),
+      levels = c("Very poor", "Poor", "Fair", "Good", "Excellent"),
+      ordered = TRUE
+    ),  
+
+    # Fraud: amount of time spent recovering
+    fraud_time_spent_recovering = factor(
+      str_trim(fraud_time_spent_recovering),
+      levels = c("Less than 1 hour", "1 to 9 hours", "10 to 39 hours",
+                 "40 to 79 hours", "80 hours or more"),
+      ordered = TRUE
+    ),
+
+    # Investment comfort
+    invest_mgmt_comfort = factor(
+      str_trim(invest_mgmt_comfort),
+      levels = c("Very comfortable", "Mostly comfortable",
+                 "Slightly comfortable", "Not comfortable"),
+      ordered = TRUE
+    ),
+
+    # Spending vs. income / YoY change items
+    spending_vs_income = factor(
+      str_trim(spending_vs_income),
+      levels = c("Less than your income", "The same as your income", "More than your income"),
+      ordered = TRUE
+    ),
+    income_change_yoy = factor(
+      str_trim(income_change_yoy),
+      levels = c("Decreased", "About the same", "Increased"),
+      ordered = TRUE
+    ),
+    spending_change_yoy = factor(
+      str_trim(spending_change_yoy),
+      levels = c("Decreased", "About the same", "Increased"),
+      ordered = TRUE
+    ),
+
+    # Emergency fund dollar 
+    emerg_max_expense_savings = factor(
+      str_trim(emerg_max_expense_savings),
+      levels = c("Under $100", "$100 to $499", "$500 to $999",
+                 "$1,000 to $1,999", "$2,000 or more"),
+      ordered = TRUE
+    ),
+    emerg_max_expense_savings_alt = factor(
+      str_trim(emerg_max_expense_savings_alt),
+      levels = c("Under $100", "$100 to $499", "$500 to $999",
+                 "$1,000 to $1,999", "$2,000 to $4,999", "$5,000 or more"),
+      ordered = TRUE
+    ),
+
+    # Total investable assets
+    total_investable_assets = factor(
+      str_trim(total_investable_assets),
+      levels = c("Under $25,000", "$25,000 - $49,999", "$50,000 - $99,999",
+                 "$100,000 - $249,999", "$250,000 - $499,999",
+                 "$500,000 - $999,999", "$1,000,000 - $1,999,999",
+                 "$2,000,000 or more"),
+      ordered = TRUE
+    ),
+
+    # Household income
+    income = factor(
+      str_trim(income),
+      levels = c("Less than $10,000", "$10,000 to $24,999",
+                 "$25,000 to $49,999", "$50,000 to $74,999",
+                 "$75,000 to $99,999", "$100,000 to $149,999",
+                 "$150,000 or more"),
+      ordered = TRUE
+    ),
+
+    # Age categories
+    age_cat = factor(
+      str_trim(age_cat),
+      levels = c("18-24", "25-34", "35-44", "45-54", "55-64", "65-74", "75+"),
+      ordered = TRUE
+    ),
+    age_cat4 = factor(
+      str_trim(age_cat4),
+      levels = c("18-29", "30-44", "45-59", "60+"),
+      ordered = TRUE
+    ),
+
+    # Risk tolerance
+    risk_tolerance = as.numeric(str_extract(risk_tolerance, "^[0-9]+"))
+  )
+
+
+# NOMINAL (unordered) CATEGORICAL ITEMS
+
+shed_clean <- shed_clean %>%
+  mutate(
+    gender = factor(str_trim(gender), levels = c("Male", "Female")),
+    
+    sex_at_birth = factor(str_trim(sex_at_birth), levels = c("Male", "Female")),
+
+    educ_cat = factor(str_trim(educ_cat),
+                       levels = c("No high school diploma or GED", "High school graduate (high school diploma or the equivalent GED)", "Some college or Associate's degree", "Bachelor's degree or higher")),
+
+    educ5 = factor(str_trim(educ5),
+                    levels = c("No high school diploma or GED",
+                               "High school graduate (high school diploma or the equivalent GED)",
+                               "Some college or Associate's degree",
+                               "Bachelor's degree", "Master’s degree or higher")),
+
+    marital = factor(str_trim(marital),
+                      levels = c("Now married", "Widowed", "Divorced", "Separated", "Never married")),
+
+    employ = factor(str_trim(employ),
+                     levels = c("Working full-time", "Working part-time", "Not working")),
+
+    ethnicity = factor(str_trim(ethnicity),
+                        levels = c("White, Non-Hispanic", "Black, Non-Hispanic",
+                                   "Other, Non-Hispanic", "Hispanic", "2+ Races,                                                 Non-Hispanic")),
+
+    race_census = factor(str_trim(race_census),
+                          levels = c("White", "Black or African American",
+                                     "American Indian or Alaska Native", "Asian",
+                                     "Native Hawaiian/Pacific Islander", "2+ races")),
+
+    house_type = factor(str_trim(house_type),
+                         levels = c("A one-family house detached from any other house",
+                                    "One-family house attached to one or more houses",
+                                    "Building with 2 or more apartments",
+                                    "Other (mobile home, boat, RV, van, etc.)")),
+
+    sexual_orientation = factor(str_trim(sexual_orientation),
+                                 levels = c("Gay or lesbian", "Straight, that is, not gay",
+                                            "Bisexual", "Something else")),
+
+    financial_decision_maker = factor(str_trim(financial_decision_maker),
+                                       levels = c("I make all or most of the decisions",                                                  "Another household member and I share in the decisions", "Another household member makes all or most of the decisions")),
+
+        fraud_contacted_bank = factor(str_trim(fraud_contacted_bank),
+                                   levels = c("No institution/company was involved", "No",                                                 "Yes")),
+
+    fraud_lost_money = factor(
+      str_trim(fraud_lost_money),
+      levels = c("I lost money, but all of it was recovered or refunded",
+                 "I lost money, but some of it was recovered",
+                 "I lost money, and none of it was recovered or refunded",
+                 "No money was ever transferred out of or taken from my account",
+                 "I don't know")
+    )
+  )
+
+```
+
+# Introduction
+
+### Phenomenon of Interest
+
+Consumer's perceptions about their own financial health and well-being are vastly different. One major business area in financials are credit cards. There is also an uptick in cashless business that require either credit or debit. However, there are many people who prefer not to have credit cards or believe they will not be approved for a credit card. One area that should be looked into more is what causes people to believe their financial health is poor. I believe that after experiencing some kind of scam or fraud people will self-report lower credit ratings.
+
+### Research Question
+
+Does experiencing fraud/scams predict self-reported credit standing, controlling for financial behavior and demographics?
+
+This will be analyzed in two parts: 
+Question 1: Does experiencing fraud predict self-reported credit standing? 
+Question 2: Does the severity of the fraud experienced predict self-reported credit standing? 
+
+### Variables of Interest
+
+Therefore, the predictor variables of interest relate to experiencing Fraud and Scams, while controlling for other financial behaviour and demographic variables. The predictor variables of interest for Q1 are experiencing either a credit card scam or any other type of fraud which will be collapsed into one variable of interest (`fraud`) which is a binary variable of either `Yes` for someone who experienced a fraud or scam or `No` for someone who did not experience a fraud or scam. The predictor variables of interest for Q2 relate to the severity of the fraud experienced: `fraud_amount_lost` is the dollar value (USD) with larger values resulting in more severe levels of experienced fraud; `fraud_lost_money` is a categorical variable describing how much money was recovered from the experienced fraud with more recovered funds equaling less severe fraud; `fraud_time_spent_recovering` looks at how much time was spent recovering lost funding with more time related to more severe fraud. Then financial behaviour and demographic were included as controls in different nested models. The full set of variables that will be used throughout this analysis appear in Table 1.
+
+*Table 1*: Variable names, definitions and the role each variable will play in the following analysis.
+
+| Variable | What it Captures | Role |
+|:-----------------------|:-----------------------|:-----------------------|
+| `credit_score` | Self-reported credit score (5 point Likert Scale: Very poor to Excellent) | Outcome |
+| `fraud_cc_experienced` | Experienced credit card fraud | Predictor — fraud exposure |
+| `fraud_other_experienced` | Experienced other fraud/scam | Predictor — fraud exposure |
+| `fraud_lost_money` | Lost money / recovery outcome from the fraud | Predictor — severity |
+| `fraud_amount_lost` | dollar amount lost (USD) | Predictor — severity |
+| `fraud_time_spent_recovering` | Hours spent recovering money from the fraud | Predictor — severity |
+| `emerg_fund_set_aside` | Has emergency savings | Control — financial buffer |
+| `risk_tolerance` | Financial risk tolerance | Control — individual differences |
+| `educ5` | Education Demographic | control - Demographic |
+| `gender` | Gender | control - Demographic |
+| `income` | Household income | control - Demographic |
+| `age_cat` | Age category | control - Demographic |
+
+### Prediction:
+
+I expect that both the occurrence and severity of fraud exposure will predict lower self-reported credit scores, even when the fraud was unrelated to credit specifically, because victims may generalize the experience to their overall sense of financial security.
+
+# Methods
+
+### Overview of the Data Set
+
+The data set (`public2025`) comes from the Federal Reserve of the United States. It is a publicly available data set that includes data from the Board's 13th annual Survey of Household Economics and Decisionmaking. The survey was conducted in October 2025 and the data set was made publicly available in May 2026. It focuses on the financial lives of `r n` U.S adults and their families to assess financial well-being, employment, care work, income, expenses, economic hardships, savings, banking, credit, and housing.
+
+Full citation: Board of Governors of the Federal Reserve System. (2026). Survey of Household Economics and Decisionmaking \[Data set\]. https://doi.org/10.17016/datasets.002
+
+### Data Preparation
+
+The raw SHED file (`public2025.csv`) was imported and variable names standardized with `janitor::clean_names()`. From the full set of survey items, 90+ variables relevant to financial well-being, fraud/scam exposure, credit experiences, savings/investment behavior, and demographics were selected and renamed to interpretable labels (e.g., `bk47_a` → `fraud_cc_experienced`). The 90+ variables were kept as they pertain to my research interests but the variables that will be used in this analysis appear in Table 1.
+
+Likert-type and banded items (e.g., credit approval confidence) were converted to ordered factors with explicit level ordering to preserve their ordinal structure for modeling. Nominal demographic variables (e.g gender) were converted to unordered factors. Risk tolerance, originally a free-text/labeled 0–10 scale, was numerically extracted via regular expression to recover its underlying continuous scale.
+
+#### Variable Selection
+
+The specific variables that will be used in this analysis were then specifically selected so they can be viewed quickly for the purpose of this analysis. 
+
+```{r}
+#| label: variable selection for analysis
+
+dat_full <- shed_clean |>
+  select(
+    credit_score,
+    fraud_cc_experienced,
+    fraud_other_experienced,
+    fraud_lost_money,
+    fraud_amount_lost,
+    fraud_time_spent_recovering,
+    credit_approval_confidence,
+    emerg_fund_set_aside,
+    risk_tolerance,
+    educ5,
+    gender,
+    income, 
+    age_cat
+  ) |>
+  mutate(
+    fraud = fraud_cc_experienced == "Yes" |
+            fraud_other_experienced == "Yes") |>
+  mutate(
+    fraud = factor(
+    fraud,
+    levels = c(FALSE, TRUE),
+    labels = c("No", "Yes")
+    )
+  )
+
+dat_sub <- dat_full |>
+  filter(
+    fraud == "Yes"
+  )
+
+n_dat_full <- nrow(dat_full)
+
+n_dat_sub <- nrow(dat_sub)
+
+```
+
+### Missing Data
+
+Missingness in this dataset arises from two distinct sources, which were treated differently. First, the SHED questionnaire uses extensive skip logic: items in the fraud module (e.g., payment method involved, P2P service used, bank actions taken) were only administered to the subset of respondents (n = `r n_dat_sub`) who first indicated experiencing fraud or a scam (`bk47_a`/`bk47_b`). For these variables, NA reflects structural non-applicability rather than non-response, and was retained as a meaningful "not applicable" state rather than imputed or treated as missing data in the conventional sense.
+
+Second, a smaller amount of genuine item non-response occurs where respondents selected "Don't know" or left an item blank on substantive questions, including the outcome variable (`credit_score`). These cases were treated as missing at random (MAR) with respect to the analytic sample and handled via complete-case analysis for the regression models; the rate of such missingness was low and is reported in the Results.
+
+### Analytic Strategy
+
+Because credit_score is an ordered categorical outcome (Very poor to Excellent), ordinal logistic regression (proportional-odds model) was used for both analyses. Two complementary models address the research question:
+
+Full-sample model: Among all respondents, self-reported credit score was regressed on a binary indicator of any fraud/scam exposure (`fraud_cc_experienced` and `fraud_other_experienced`), controlling for investment/savings behavior (`risk_tolerance`, `emerg_fund_set_aside`) and demographics (`educ5`, `gender`). This model tests whether the mere occurrence of fraud exposure is associated with lower self-reported credit standing.
+
+Severity model (fraud-exposed subsample): Restricting the sample to respondents who reported experiencing fraud, credit score was regressed on severity indicators (`fraud_lost_money`, `fraud_amount_lost`, `fraud_time_spent_recovering`), with the same demographic and financial-behavior controls. This model tests whether, conditional on having experienced fraud, greater severity of the experience predicts lower self-reported credit standing.
+
+Model comparison (e.g., nested likelihood-ratio tests, AIC/BIC) and proportional-odds assumption checks will be reported alongside parameter estimates on both the log-odds and odds-ratio scale for interpretability.
+
+# Results
+
+### Loading Packages
+```{r}
+#| label: packages
+
+library(psych)      
+library(ordinal)   
+library(readxl)     
+library(ggeffects)
+library(broom)    
+library(gt)    
+
+
+```
+
+## Question 1: Is "experiencing fraud" associated with lower self-perceived credit scores? 
+
+```{r}
+#| label: Question 1 data
+
+dat_full_model <- dat_full |>
+  select(credit_score, fraud,
+         emerg_fund_set_aside, risk_tolerance,
+         educ5, gender, income, age_cat) |>
+  drop_na() |>
+  mutate(
+    risk_tolerance_c = risk_tolerance - mean(risk_tolerance)
+  )
+
+n_dat_full_model <- nrow(dat_full_model)
+
+```
+
+After dropping missing cases there were `r n_dat_full_model` respondents used in this analysis. Therefore `r n_dat_full - n_dat_full_model` respondents had missing values and were removed from the analysis. This was  `r round((n_dat_full - n_dat_full_model)/(n_dat_full), 2) * 100`% of the original respondents and were removed under the assumptions stated in the missing data section. 
+
+```{r}
+#| label: Credit Score counts
+
+# Count how many people chose each response option for credit_score
+cs_counts <- dat_full_model |>
+  count(credit_score) |>
+  # p is the proportion of the sample in each category, P(Y = j).
+  mutate(p = n / sum(n))
+
+```
+
+
+```{r}
+#| label: format table
+
+cs_counts |>
+   mutate(p = round(p, digits = 3)) |>
+  gt()
+
+```
+
+Every category has plenty of responses (the smallest, *Very poor*, has `r min(cs_counts$n)`), so each threshold can be estimated without collapsing categories.
+
+```{r}
+#| label: Bar chart of CS counts
+
+#plot the counts
+plot_cs <- ggplot(cs_counts, aes(x = credit_score, y = n, fill = credit_score)) +
+  geom_col(width = 0.7) +
+  scale_x_discrete(labels = scales::label_wrap(12)) +
+  labs(title = "Five ordered categories: 'Where do you think your credit score falls?'",
+       x = NULL, y = "People") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+plot_cs
+
+```
+
+### Showing How Fraud Experience Relates to Perceived Credit Score
+
+```{r}
+#| label: Jitter Plot
+
+#| label: Jitter Plot
+
+plot_jitter <- ggplot(dat_full_model,
+                      aes(x = fraud, 
+                          y = as.numeric(credit_score),
+                          colour = credit_score)) +
+  geom_jitter(width = 0.15, height = 0.15,
+              alpha = 0.25, size = 1.4) +
+  scale_y_continuous(
+    breaks = 1:5,
+    labels = c("Very poor", "Poor", "Fair", "Good", "Excellent")
+  ) +
+  scale_x_discrete(
+    labels = c("No" = "No fraud experience",
+               "Yes" = "Experienced fraud")
+  ) +
+  labs(
+    title = "Self-Reported Credit Scores by Fraud Experience",
+    x = "Fraud Experience",
+    y = "Perceived Credit Score"
+  ) +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+plot_jitter
+
+```
+The jitter plot shows a positive association between both no fraud experience and experience fraud as scores appear to have larger clusters along the positive item. However there is a lot of overlap along both experiences and each level of Perceived Credit Score. This makes sense as the outcome is ordinal, so although the response categories have a meaningful order, the distances between response options cannot be assumed equal. Therefore, an appropriate model should estimate the probability of an individual responding in each category rather than predicting a single numerical value especially since a predicted numeric value does not correspond to an actual response category.From the plot alone, no conclusions about the relationship between experiences and perceived credit score can be determined. 
+
+### Cumulative Probabilities
+
+#### Cumulative Proportion Table
+
+```{r}
+#| label: Cumulative Probability Table
+
+#creating the table
+obs_tab <- dat_full_model |>
+  count(credit_score) |>
+  mutate(
+    Probability = n / sum(n),
+    CumulativeProbability = cumsum(Probability),
+    CumulativeOdds = if_else(CumulativeProbability < 1,
+                             CumulativeProbability / (1 - CumulativeProbability), NA_real_),
+    Cumulative_Logodds = if_else(CumulativeProbability < 1,
+                                 qlogis(CumulativeProbability), NA_real_)  
+  )
+
+# creating a clean table with gt
+obs_tab |>
+  gt() |>
+  cols_label(
+    credit_score = "Perceived Credit Score (j)",
+    n = "n",
+    Probability = "P(Y = j)",
+    CumulativeProbability = "P(Y ≤ j)",
+    CumulativeOdds = "Odds of ≤ j",
+    Cumulative_Logodds = "Log-odds of ≤ j"
+  ) |>
+  fmt_number(columns = c(Probability, CumulativeProbability), decimals = 3) |>
+  fmt_number(columns = c(CumulativeOdds, Cumulative_Logodds), decimals = 3) |>
+  sub_missing(missing_text = "—")
+
+```
+
+#### Specifying and Estimating Cumulative logit Models
+
+As I stated above, the outcome `crredit_score - percevied credit score` is ordinal - the response categories have a meaningful order (*Very poor < Poor < Fair < Good < Excellent*) but the distances between response options cannot be assumed equal as people may interpret the response categories differently. Therefore, an appropriate model should estimate the probability of an individual responding in each ordered category which is why an ordinal model suits this response outcome.
+
+### Estimating the Nested Models
+
+The models I test can be seen in Table 2
+
+*Table 2*: Nested Models for Question 1
+
+| Model | Predictors | Purpose |
+|:-----------------------|:-----------------------|:-----------------------|
+| M0: Null | Intercept Only | Baseline Model |
+|M1: Fraud (`one_pred`) | Experienced fraud | Tests the primary relationship |
+| M2: Financial (`financial`) | Tests experienced Fraud + financial controls| Tests whether the relationship holds with financial characteristics |
+| M3: Demographics (`full_model`) | Experienced fraud + financial controls + demographics | Tests whether the relationship holds while controlling for demographics|
+
+```{r}
+#| label: Nested Models Full
+
+# Null model: thresholds only, no predictors
+null <- clm(credit_score ~ 1, data = dat_full_model)
+
+# M1: Fraud exposure only
+one_pred <- clm(credit_score ~ fraud, data = dat_full_model)
+
+# M2: Add financial characteristics
+financial <- clm(credit_score ~ fraud + risk_tolerance_c + emerg_fund_set_aside, data = dat_full_model)
+
+# M3: Add demographic controls
+full_model <- clm(credit_score ~ fraud + risk_tolerance_c + emerg_fund_set_aside + educ5 + gender + income + age_cat, data = dat_full_model)
+
+```
+
+```{r, saving elements for inline code}
+#| include: FALSE
+
+# The slope for Fraud experienced, pulled out by name
+b_M1 <- coef(one_pred)[["fraudYes"]]
+b_M2 <- coef(financial)[["fraudYes"]]
+b_M3 <- coef(full_model)[["fraudYes"]]
+
+# The four thresholds are the first four estimates
+th_1 <- coef(one_pred)[1:4]
+th_2 <- coef(financial)[1:4]
+th_3 <- coef(full_model)[1:4]
+
+# Category probabilities 
+# plogis() turns log-odds into a probability, so plogis(th) gives P(Y <= j).
+cum_avg_1 <- plogis(th_1)
+cum_avg_2 <- plogis(th_2)
+cum_avg_3 <- plogis(th_3)
+
+# Category probabilities 
+# cumulative probabilities. Writing them out one at a time:
+cat_p_1 <- c(cum_avg_1[1] - 0,          # Very poor
+           cum_avg_1[2] - cum_avg_1[1], # Poor
+           cum_avg_1[3] - cum_avg_1[2], # Fair
+           cum_avg_1[4] - cum_avg_1[3] # Good
+)
+ 
+cat_p_2 <- c(cum_avg_2[1] - 0,          # Very poor
+           cum_avg_2[2] - cum_avg_2[1], # Poor
+           cum_avg_2[3] - cum_avg_2[2], # Fair
+           cum_avg_2[4] - cum_avg_2[3]) # Good          
+cat_p_3 <- c(cum_avg_3[1] - 0,          # Very poor
+           cum_avg_3[2] - cum_avg_3[1], # Poor
+           cum_avg_3[3] - cum_avg_3[2], # Fair
+           cum_avg_3[4] - cum_avg_3[3]) # Good
+           
+# tidy() (broom package) turns the model output into a data frame.
+#   conf.int = TRUE -> add 95% confidence intervals
+#   exponentiate = TRUE  -> report odds ratios (e^beta) instead of log-odds
+# filter(coef.type == "location") keeps the slope and drops the thresholds.
+or_tab_1 <- tidy(one_pred, conf.int = TRUE, exponentiate = TRUE) |>
+  filter(coef.type == "location")
+
+or_tab_2 <- tidy(financial, conf.int = TRUE, exponentiate = TRUE) |>
+  filter(coef.type == "location")
+
+or_tab_3 <- tidy(full_model, conf.int = TRUE, exponentiate = TRUE) |>
+  filter(coef.type == "location")
+
+cum_1 <- c(plogis(th_1), 1)
+cum_2 <- c(plogis(th_2), 1)
+cum_3 <- c(plogis(th_3),1)
+
+cat_p_1 <- diff(c(0, cum_1, 1))
+cat_p_2 <- diff(c(0, cum_2, 1))
+cat_p_3 <- diff(c(0, cum_3, 1))
+
+```
+
+The estimated slope of M1 (`one_pred`) is beta = `r round(b_M1, 3)`, of M2 (` financial`) is beta = `r round(b_M2, 3)` and of M3 (`full_model`) is beta = `r round(b_M3, 3)`. All three coefficients were negative, suggesting that experiencing fraud is associated with **lower** log-odds of being in a higher credit-score category. This suggests a shift toward the lower ("Very poor" / "Poor") credit-score categories among respondents who experienced fraud.
+
+### Probability Table
+
+```{r}
+#| label: plogis table
+
+# plogis() turns a log-odds into a probability. 
+# one_pred model
+n_levels <- c("Very Poor", "Poor", "Fair", "Good", "Excellent")
+
+tibble(
+  Category = n_levels,
+  theta = c(th_1, NA),
+  cum = c(plogis(th_1), 1),
+  cat_p = diff(c(0, plogis(th_1), 1))
+) |>
+  gt() |>
+  tab_header("Cumulative Probabilities of M1") |>
+  cols_label(
+    theta = "Threshold above category",
+    cum = "P(Y ≤ j)",
+    cat_p = "P(Y = j)"
+  ) |>
+  fmt_number(columns = theta, decimals = 2) |>
+  fmt_number(columns = c(cum, cat_p), decimals = 2) |>
+  sub_missing(missing_text = "—")
+
+# financial model
+tibble(
+  Category = n_levels,
+  theta = c(th_2, NA),
+  cum = c(plogis(th_2), 1),
+  cat_p = diff(c(0, plogis(th_2), 1))
+) |>
+  gt() |>
+  tab_header("Cumulative Probabilities of M2") |>
+  cols_label(
+    theta = "Threshold above category",
+    cum = "P(Y ≤ j)",
+    cat_p = "P(Y = j)"
+  ) |>
+  fmt_number(columns = theta, decimals = 2) |>
+  fmt_number(columns = c(cum, cat_p), decimals = 2) |>
+  sub_missing(missing_text = "—")
+
+# full_model
+tibble(
+  Category = n_levels,
+  theta = c(th_3, NA),
+  cum = c(plogis(th_3), 1),
+  cat_p = diff(c(0, plogis(th_3), 1))
+) |>
+  gt() |>
+  tab_header("Cumulative Probabilities of M3") |>
+  cols_label(
+    theta = "Threshold above category",
+    cum = "P(Y ≤ j)",
+    cat_p = "P(Y = j)"
+  ) |>
+  fmt_number(columns = theta, decimals = 2) |>
+  fmt_number(columns = c(cum, cat_p), decimals = 2) |>
+  sub_missing(missing_text = "—")
+
+```
+
+Applying `plogis()` to each threshold gives a cumulative probability and then it takes differences. Therefore for a person who experiences fraud in: 
+
+- M1: the most likely response is *`r n_levels[which.max(cat_p_1)]`* (`r round(max(cat_p_1), digits = 3)`). Their probability of endorsing the item at all, that is, *`r n_levels[which.max(cat_p_1)]`* or lower, is the probability of *`r n_levels[which.max(cat_p_1)]`* at `r round(100 * cum_1[which.max(cat_p_1)], 1)` %. 
+
+- M2: the most likely response is *`r n_levels[which.max(cat_p_2)]`* (`r round(max(cat_p_2), digits = 3)`). Their probability of endorsing the item at all, that is, *`r n_levels[which.max(cat_p_2)]`* or lower, is the probability of *`r n_levels[which.max(cat_p_2)]`* at `r round(100 * cum_2[which.max(cat_p_2)], 1)` %. 
+
+- M3: the most likely response is *`r n_levels[which.max(cat_p_3)]`* (`r round(max(cat_p_3), digits = 3)`). Their probability of endorsing the item at all, that is, *`r n_levels[which.max(cat_p_3)]`* or lower, is the probability of *`r n_levels[which.max(cat_p_3)]`* at `r round(100 * cum_3[which.max(cat_p_3)], 1)` %. 
+
+
+```{r}
+#|label: check null
+#|include: false
+
+# View thresholds produced, and how they are the same as the cumulative log-odds
+coef(null)
+obs_tab$Cumulative_Logodds[1:4]
+
+```
+
+As can be seen with the above output, the null model has the same thresholds as the observed cumulative log-odds. This is because in a null model without any predictors, the thresholds are estimated using the cumulative log-odds from the data. The one-pred/financial/full_model model's use Experienced Fraud as a predictor, so the thresholds are now estimated using the difference in fraud experience Therefore, since the predictor is included in the model, the probability of selecting different response categories is reliant on the predictor. 
+
+### Comparing the Models
+
+```{r}
+#|label: comparing the models
+
+# anova() on two clm models gives an LRT
+lrt <- anova(null, one_pred, financial, full_model)
+lrt
+```
+
+Overall, when comparing the models, M3 (`full_model`), which controls for financial behaviour and demographics like gender,income and age, improves fit by a statistically significant amount, χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`. The change in the degree of freedom is because M3 estimates four additional  parameters which are all dummy coded for their categories: `Gender` has two categories (`Male` and `Female`), `edu5` has five categories (`No high school diploma or GED`, `High school graduate (high school diploma or the equivalent GED)`, `Some college or Associate's degree`, `Bachelor's degree`, and `Master’s degree or higher`), and income and age have 7 categories (income: `Less than $10,000`, `$10,000 to $24,999`, `$25,000 to $49,999`, `$50,000 to $74,999`, `$75,000 to $99,999`, `$100,000 to $149,999`, `$150,000 or more` and age: `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65-74`, `75+`) for a total of `r lrt[4, "df"]` changes in degress od freedom. The χ² value and p-value also shows us that including the demographics signficiantly improved the fit of the model.
+```{r}
+#| label: logLik and AIC
+
+# logLik() and AIC() pull the fit statistics from each model.
+# length(coef(...)) counts the estimated parameters.
+
+tibble(
+  Model = c("M0", "M1", "M2","M3"),
+  Parameters = c(length(coef(null)), length(coef(one_pred)), length(coef(financial)), length(coef(full_model))),
+  logLik = c(logLik(null), logLik(one_pred), logLik(financial), logLik(full_model)),
+  AIC = c(AIC(null), AIC(one_pred), AIC(financial), AIC(full_model))
+) |>
+  mutate(`ΔAIC` = AIC - min(AIC)) |>
+  gt() |>
+  fmt_number(columns = c(logLik, AIC, `ΔAIC`), decimals = 1)
+
+```
+
+
+AIC agrees with the likelihood ratio test: the full model is preferred by a substantial margin (ΔAIC = `r sprintf("%.1f", AIC(financial) - AIC(full_model))`).Therefore, I am choosing M3 (`full_model`) as it improved model fit significantly (χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`). 
+
+### Interpreting the Slope on the Latent Scale
+
+```{r}
+#| label: lrt aic values for inline coding
+
+lr_stat <- lrt$LR.stat[4]
+lr_df <- lrt$df[4]
+lr_p <- lrt$`Pr(>Chisq)`[4]
+d_aic <- AIC(financial) - AIC(full_model)
+
+```
+
+The slope, beta = `r round(b_M3, 2)`, is on the latent logit scale. Experiencing Fraud moves a person's latent "credit score" as reflected by `credit_score` down by `r round(abs(b_M3), 2)`. The middle categories are each about `r round(mean(diff(th_3)[2:3]), 2)` units wide on that scale, so experiencing fraud shifts someone by roughly `r 100 * round(abs(b_M3) / mean(diff(th_3)[2:3]), 2)`% of a category.
+
+### Check the Proportional Odds Assumption
+
+#### Testing Proportional Odds
+
+```{r}
+#| label: nominal test
+
+nt <- nominal_test(full_model)
+nt
+
+```
+
+```{r}
+#| label:  nominal values for inline
+#| echo: False
+
+nt_results <- as.data.frame(nt)
+
+significant_vars <- nt_results |>
+  tibble::rownames_to_column("variable") |>
+  filter(variable != "<none>",
+         `Pr(>Chi)` < .05)
+
+```
+
+The nominal test was significant for the following variables: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")`.  and so I will also  use a partial proportional-odds model as seen below.
+
+### Fitting a Partial Proportional Odds Model
+
+```{r}
+#| label: partial prop odds
+
+#partial odds model
+m_nom <- clm(credit_score ~ fraud + income , nominal = ~ risk_tolerance_c + emerg_fund_set_aside + educ5 + gender + age_cat, data = dat_full_model)
+
+#compare the two models to see which has superior fit
+
+m_nom_comp <- anova(full_model, m_nom)
+m_nom_comp
+```
+
+```{r}
+#| label: nominal coefficients for inline
+#| include: False
+
+# Look at the estimates: There are 63 lines, and 5:56 are the nominal estimates 
+
+coef(m_nom)
+
+# Extract coefficient names
+coef_names <- names(coef(m_nom))
+
+# Identify the thresholds belonging to those predictors
+nominal_index <- grepl(
+  "\\.(risk_tolerance_c|emerg_fund_set_aside|educ5|gender|age_cat)",
+  coef_names
+)
+
+# Extract estimates and standard errors
+nom_est <- coef(m_nom)[nominal_index]
+
+nom_se <- sqrt(diag(vcov(m_nom)))[names(nom_est)]
+
+
+threshold_or <- tibble(
+  Threshold = names(nom_est),
+  Estimate = nom_est,
+  SE = nom_se,
+  OR = exp(-Estimate),              
+  low = exp(-(Estimate + 1.96 * SE)),
+  high = exp(-(Estimate - 1.96 * SE))
+)
+
+threshold_or |>
+  gt() |>
+  tab_header ("Non-Proportional Odds Model Estimates") |>
+  fmt_number(
+    columns = where(is.numeric),
+    decimals = 2
+  )
+
+```
+
+These results further demonstrate that M3 (`full_model`) violated the proportional odds assumption. The likelihood ratio test indicated that allowing the effects of `r paste(paste0(significant_vars$variable), collapse = ", ")` to vary across response threshold in the nominal model (`m_nom`) significantly improved model fit χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`.
+
+### Interpreting the Results
+
+#### Interpreting the Odds Ratio
+
+```{r}
+#| label: interpret odds ratio
+
+or_tab <- tidy(m_nom, conf.int = TRUE, conf.type = "Wald", exponentiate = TRUE) |>
+   filter(coef.type == "location")
+
+or_tab |>
+  gt() |>
+  fmt_number(
+    columns = where(is.numeric),
+    decimals = 3
+  )
+
+```
+
+**Experiencing Fraud:** The odds ratio was `r round(or_tab$estimate[1], 2)`, 95% CI [`r round(or_tab$conf.low[1], 2)`, `r round(or_tab$conf.high[1], 2)`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud, controlling for financial characteristics and demographic variables.
+
+As an odds ratio is not a change in the number of categories, nor a ratio of probabilities, The following table translates it into probabilities and as the predictor of interest, experienced fraud, is binary table shows the probabilities for choosing each credit score if someone experienced or did not experience fraud. 
+```{r}
+#| label: converting the OR to probabilities
+
+# Predict probabilities assuming no fraud experience
+pred_no_fraud <- predict(
+  m_nom,
+  newdata = dat_full_model |>
+    mutate(fraud = "No") |>
+    select(-credit_score),
+  type = "prob"
+)$fit
+
+# Predict probabilities assuming fraud experience
+pred_fraud <- predict(
+  m_nom,
+  newdata = dat_full_model |>
+    mutate(fraud = "Yes") |>
+    select(-credit_score),
+  type = "prob"
+)$fit
+
+# Calculate average predicted probabilities for each group
+prob_tab <- bind_rows(
+  as_tibble_row(colMeans(pred_no_fraud)) |>
+    mutate(Fraud = "No fraud experience"),
+
+  as_tibble_row(colMeans(pred_fraud)) |>
+    mutate(Fraud = "Experienced fraud")
+) |>
+  relocate(Fraud)
+
+# Display the results
+prob_tab |>
+  gt() |>
+  tab_header(
+    title = "Predicted Credit Score Probabilities by Fraud Experience"
+  ) |>
+  fmt_percent(
+    columns = where(is.numeric),
+    decimals = 1
+  )
+
+prob_diff <- as_tibble_row(
+  100 * (colMeans(pred_fraud) - colMeans(pred_no_fraud))
+) |>
+  mutate(Fraud = "Difference (percentage points)") |>
+  relocate(Fraud)
+
+
+```
+
+Therefore, after someone has experienced fraud they are more likely to choose a lower credit-score category compared to someone who has not experienced fraud.  Specifically, the difference in probability of someone who experienced fraud compared to someone who didn't reporting `Very poor` credit standing was `r round(prob_diff[2], 3)`%, `Poor` credit standing was  `r round(prob_diff[3], 3)`%, `Fair` credit standing was `r round(prob_diff[4], 3)`, `Good` credit standing was `r round(prob_diff[5], 3)` and `Excellent` credit standing was `r round(prob_diff[6], 3)`. Overall, there is a decrease in the probability of reporting Excellent credit standing and the remaining categories increased to encompass this difference.  
+
+#### Plotting Predicted Category Probabilities
+
+```{r} 
+#| label: pred cat
+
+# ggpredict() returns one row per Openness value x response category.
+pred <- ggpredict(m_nom, terms = "fraud")
+
+```
+
+```{r}
+#| label: stacked plot
+
+pred |>
+  as.data.frame() |>
+  mutate(
+    response.level = factor(response.level,
+                            labels = n_levels))|>
+  ggplot(aes(x, predicted, fill = response.level)) +
+  geom_col() +
+  scale_y_continuous(labels = scales::label_percent(), limits = c(0,1)) +
+  labs(title = "Predicted probability of each response to credit_score:\n'Slef Reported Credit Score'",
+       x = "Fraud (subscale mean)", 
+       y = "Predicted probability", fill = "Credit Score") 
+
+```
+
+The predicted probability plot illustrates a shift in the distribution of self-reported credit standing among respondents who experienced fraud. Compared with respondents who did not experience fraud, those who experienced fraud had a smaller proportion of predicted responses in the highest credit-score category (Excellent) and a larger proportion across the lower categories. This pattern is consistent with a negative association between fraud experience and self-reported credit standing.
+
+## Results and Discussion of Question 1
+
+I fit a cumulative logit (proportional-odds) model predicting responses to "self-reported credit scores" from those who experienced fraud compared to those who did not (N= `r format(nrow(dat_full_model), big.mark = ",")`). I controlled for financial experience regarding financial/investment risk tolerance and emergency funding set aside. These two variables were chosen to control for person's broader financial circumstances and behaviour as people who are willing to take more financial risks may make different financial decisions, including decisions about borrowing, investing, and managing debt which would influence their credit score and people without emergency savings may be more financially vulnerable when unexpected expenses arise impacting the debt they take on and their expected credit score. I also controlled for demographics of education, as people with higher education may have different understanding of finances and more student debt, gender, since men and women often behave differently with their finances, income, as people with greater income may have less reliance on debt, and age, since younger people most likely have taken on less debt and older individuals may have paid off more debt. All of these demographics could therefore influence perceived credit score. 
+
+Overall these variable improved fit over the previous models, χ²^2(`r lr_df`) = `r round(lr_stat,2)`, p `r round(lr_p, 3)`. However. the proportional-odds assumption did not hold for the following predictors: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")` and so I fit a partial proportional-odds model (`m_nom`) so these variables could vary across the four response thresholds.
+
+The partial proportional-odds model significantly improved model fit over the full model χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`. Overall, the odds ratio between respondents who experienced fraud compared to those who did not was `r or_tab$estimate[1]`, 95% CI [`r or_tab$conf.low[1]`, `r or_tab$conf.high[1]`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud. Furthermore, the predicted difference in probability of someone who experienced fraud compared to someone who didn't experience fraud for Very poor credit standing was `r round(prob_diff[2], 3)`%, Poor credit standing was  `r round(prob_diff[3], 3)`%, Fair credit standing was `r round(prob_diff[4], 3)`, Good credit standing was `r round(prob_diff[5], 3)` and Excellent credit standing was `r round(prob_diff[6], 3)`. These results suggest that experiencing fraud is associated with a shift toward lower self-reported credit standing which supports my earlier prediction. 
+
+## Question 2: Is the severity of the fraud experienced associated with lower self-perceived credit score among consumers who experienced fraud? 
+```{r}
+#| label: Question 2 data
+
+dat_sub_model <- dat_sub |>
+  select(credit_score, fraud_lost_money, fraud_amount_lost,
+         fraud_time_spent_recovering,
+         emerg_fund_set_aside, risk_tolerance, educ5, gender, income, age_cat) |>
+  drop_na(credit_score, fraud_lost_money, fraud_amount_lost,
+         fraud_time_spent_recovering) |>
+  mutate(
+    risk_tolerance_c    = risk_tolerance - mean(risk_tolerance),
+    fraud_amount_lost_c = fraud_amount_lost - mean(fraud_amount_lost, na.rm = TRUE)
+  )
+
+n_dat_sub_model <- nrow(dat_sub_model)
+
+```
+
+After dropping missing cases there were `r n_dat_sub_model` respondents used in this analysis. Therefore `r n_dat_sub - n_dat_sub_model` respondents had missing values and were removed from the analysis. This was `r (n_dat_sub - n_dat_sub_model)/(n_dat_sub) * 100`% of the original subset of respondents and were removed under the assumptions stated in the missing data section. Although this is a large proportion of the data being removed I will continue with the analysis while keeping in mind the inferences must be made with caution. 
+
+```{r}
+#| label: Credit Score counts Q2
+
+# Count how many people chose each response option for credit_score
+cs_counts <- dat_sub_model |>
+  count(credit_score) |>
+  # p is the proportion of the sample in each category, P(Y = j).
+  mutate(p = n / sum(n))
+
+```
+
+
+```{r}
+#| label: format table Q2
+
+cs_counts |>
+   mutate(p = round(p, digits = 3)) |>
+  gt()
+
+```
+
+```{r}
+#| label: Bar chart of CS counts Q2
+
+#plot the counts
+plot_cs <- ggplot(cs_counts, aes(x = credit_score, y = n, fill = credit_score)) +
+  geom_col(width = 0.7) +
+  scale_x_discrete(labels = scales::label_wrap(12)) +
+  labs(title = "Five ordered categories:\n'Where do you think your credit score falls?'",
+       subtitle = "People who have Experienced Fraud",
+       x = NULL, y = "People") +
+  theme_minimal() +
+  theme(legend.position = "none")
+
+plot_cs
+
+```
+
+Every category has plenty of responses (the smallest, *Very poor*, has `r min(cs_counts$n)`), so each threshold can be estimated without collapsing categories.
+
+### Cumulative Probabilities
+
+#### Cumulative Proportion Table
+
+```{r}
+#| label: Cumulative Probability Table Q2
+
+#creating the table
+obs_tab <- dat_sub_model |>
+  count(credit_score) |>
+  mutate(
+    Probability = n / sum(n),
+    CumulativeProbability = cumsum(Probability),
+    CumulativeOdds = if_else(CumulativeProbability < 1,
+                             CumulativeProbability / (1 - CumulativeProbability), NA_real_),
+    Cumulative_Logodds = if_else(CumulativeProbability < 1,
+                                 qlogis(CumulativeProbability), NA_real_)  
+  )
+
+# creating a clean table with gt
+obs_tab |>
+  gt() |>
+  cols_label(
+    credit_score = "Perceived Credit Score (j)",
+    n = "n",
+    Probability = "P(Y = j)",
+    CumulativeProbability = "P(Y ≤ j)",
+    CumulativeOdds = "Odds of ≤ j",
+    Cumulative_Logodds = "Log-odds of ≤ j"
+  ) |>
+  fmt_number(columns = c(Probability, CumulativeProbability), decimals = 3) |>
+  fmt_number(columns = c(CumulativeOdds, Cumulative_Logodds), decimals = 3) |>
+  sub_missing(missing_text = "—")
+
+```
+
+### Estimating the Nested Models
+
+The models I test can be seen in Table 3
+
+*Table 3*: Nested Models for Question 1
+
+| Model | Predictors | Purpose |
+|:-----------------------|:-----------------------|:-----------------------|
+| M0: Null | Intercept Only | Baseline Model |
+|M1: Fraud Severity (`one_pred`) | Tests Fraud Severity | Tests the primary relationship |
+| M2: Financial (`financial`) | Tests Fraud Severity + financial controls| Tests whether the relationship holds with financial characteristics |
+| M3: Demographics (`full_model`) | Tests Fraud Severity + financial controls + demographics | Tests whether the relationship holds while controlling for demographics|
+
+```{r}
+#| label: Nested Models Q2
+
+# Transform Amount Lost due to Skewed Data
+
+dat_sub_model <- dat_sub_model |>
+  mutate(
+    fraud_amount_lost_log = log10(fraud_amount_lost)
+  )
+
+# Null model: thresholds only, no predictors
+null <- clm(credit_score ~ 1, data = dat_sub_model)
+
+# M1: Fraud exposure only
+one_pred <- clm(credit_score ~ fraud_lost_money + fraud_amount_lost_log + fraud_time_spent_recovering, data = dat_sub_model)
+
+# M2: Add financial characteristics
+financial <- clm(credit_score ~ fraud_lost_money + fraud_amount_lost_log + fraud_time_spent_recovering + risk_tolerance_c + emerg_fund_set_aside, data = dat_sub_model)
+
+# M3: Add demographic controls
+full_model <- clm(credit_score ~ fraud_lost_money + fraud_amount_lost_log + fraud_time_spent_recovering + risk_tolerance_c + emerg_fund_set_aside + educ5 + gender + income + age_cat, data = dat_sub_model)
+
+```
+
+```{r, saving elements for inline code Q2}
+#| include: FALSE
+
+# The slope for the fraud-related coefficients
+fraud_slopes_M1 <- coef(one_pred)[
+  grepl("^fraud_lost_money|^fraud_amount_lost_log|^fraud_time_spent_recovering",
+        names(coef(one_pred)))
+]
+
+fraud_slopes_M2 <- coef(financial)[
+  grepl("^fraud_lost_money|^fraud_amount_lost_log|^fraud_time_spent_recovering",
+        names(coef(financial)))
+]
+
+fraud_slopes_M3 <- coef(full_model)[
+  grepl("^fraud_lost_money|^fraud_amount_lost_log|^fraud_time_spent_recovering",
+        names(coef(full_model)))
+]
+
+# The four thresholds are the first four estimates
+th_1 <- coef(one_pred)[1:4]
+th_2 <- coef(financial)[1:4]
+th_3 <- coef(full_model)[1:4]
+
+# Category probabilities 
+# plogis() turns log-odds into a probability, so plogis(th) gives P(Y <= j).
+cum_avg_1 <- plogis(th_1)
+cum_avg_2 <- plogis(th_2)
+cum_avg_3 <- plogis(th_3)
+
+# Category probabilities 
+# cumulative probabilities. Writing them out one at a time:
+cat_p_1 <- c(cum_avg_1[1] - 0,          # Very poor
+           cum_avg_1[2] - cum_avg_1[1], # Poor
+           cum_avg_1[3] - cum_avg_1[2], # Fair
+           cum_avg_1[4] - cum_avg_1[3] # Good
+)
+ 
+cat_p_2 <- c(cum_avg_2[1] - 0,          # Very poor
+           cum_avg_2[2] - cum_avg_2[1], # Poor
+           cum_avg_2[3] - cum_avg_2[2], # Fair
+           cum_avg_2[4] - cum_avg_2[3]) # Good          
+cat_p_3 <- c(cum_avg_3[1] - 0,          # Very poor
+           cum_avg_3[2] - cum_avg_3[1], # Poor
+           cum_avg_3[3] - cum_avg_3[2], # Fair
+           cum_avg_3[4] - cum_avg_3[3]) # Good
+           
+# tidy() (broom package) turns the model output into a data frame.
+#   conf.int = TRUE -> add 95% confidence intervals
+#   exponentiate = TRUE  -> report odds ratios (e^beta) instead of log-odds
+# filter(coef.type == "location") keeps the slope and drops the thresholds.
+or_tab_1 <- tidy(one_pred, conf.int = TRUE, exponentiate = TRUE) |>
+  filter(coef.type == "location")
+
+or_tab_2 <- tidy(financial, conf.int = TRUE, exponentiate = TRUE) |>
+  filter(coef.type == "location")
+
+or_tab_3 <- tidy(full_model, conf.int = TRUE, exponentiate = TRUE) |>
+  filter(coef.type == "location")
+
+cum_1 <- c(plogis(th_1), 1)
+cum_2 <- c(plogis(th_2), 1)
+cum_3 <- c(plogis(th_3),1)
+
+cat_p_1 <- diff(c(0, cum_1, 1))
+cat_p_2 <- diff(c(0, cum_2, 1))
+cat_p_3 <- diff(c(0, cum_3, 1))
+
+```
+
+The estimated slopes for the fraud-related coefficients of M1 (`one_pred`) are beta = `r round(b_M1, 3)`, of M2 (` financial`) are beta = `r round(b_M2, 3)`and of M3 (`full_model`) are beta = `r round(b_M3, 3)`. All three coefficients were negative, suggesting that experiencing fraud is associated with **lower** log-odds of being in a higher credit-score category. This suggests a shift toward the lower ("Very poor" / "Poor") credit-score categories among respondents who experienced fraud.
+
+### Probability Table
+
+```{r}
+#| label: plogis table Q2
+
+# plogis() turns a log-odds into a probability. 
+# one_pred model
+n_levels <- c("Very Poor", "Poor", "Fair", "Good", "Excellent")
+
+tibble(
+  Category = n_levels,
+  theta = c(th_1, NA),
+  cum = c(plogis(th_1), 1),
+  cat_p = diff(c(0, plogis(th_1), 1))
+) |>
+  gt() |>
+  tab_header("Cumulative Probabilities of M1") |>
+  cols_label(
+    theta = "Threshold above category",
+    cum = "P(Y ≤ j)",
+    cat_p = "P(Y = j)"
+  ) |>
+  fmt_number(columns = theta, decimals = 2) |>
+  fmt_number(columns = c(cum, cat_p), decimals = 2) |>
+  sub_missing(missing_text = "—")
+
+# financial model
+tibble(
+  Category = n_levels,
+  theta = c(th_2, NA),
+  cum = c(plogis(th_2), 1),
+  cat_p = diff(c(0, plogis(th_2), 1))
+) |>
+  gt() |>
+  tab_header("Cumulative Probabilities of M2") |>
+  cols_label(
+    theta = "Threshold above category",
+    cum = "P(Y ≤ j)",
+    cat_p = "P(Y = j)"
+  ) |>
+  fmt_number(columns = theta, decimals = 2) |>
+  fmt_number(columns = c(cum, cat_p), decimals = 2) |>
+  sub_missing(missing_text = "—")
+
+# full_model
+tibble(
+  Category = n_levels,
+  theta = c(th_3, NA),
+  cum = c(plogis(th_3), 1),
+  cat_p = diff(c(0, plogis(th_3), 1))
+) |>
+  gt() |>
+  tab_header("Cumulative Probabilities of M3") |>
+  cols_label(
+    theta = "Threshold above category",
+    cum = "P(Y ≤ j)",
+    cat_p = "P(Y = j)"
+  ) |>
+  fmt_number(columns = theta, decimals = 2) |>
+  fmt_number(columns = c(cum, cat_p), decimals = 2) |>
+  sub_missing(missing_text = "—")
+
+```
+
+Applying `plogis()` to each threshold gives a cumulative probability and then it takes differences. Therefore for a person who experiences fraud in: 
+
+- M1: the most likely response is *`r n_levels[which.max(cat_p_1)]`* (`r round(max(cat_p_1), digits = 3)`). Their probability of endorsing the item at all, that is, *`r n_levels[which.max(cat_p_1)]`* or lower, is the probability of *`r n_levels[which.max(cat_p_1)]`* at `r round(100 * cum_1[which.max(cat_p_1)], 1)` %. 
+
+- M2: the most likely response is *`r n_levels[which.max(cat_p_2)]`* (`r round(max(cat_p_2), digits = 3)`). Their probability of endorsing the item at all, that is, *`r n_levels[which.max(cat_p_2)]`* or lower, is the probability of *`r n_levels[which.max(cat_p_2)]`* at `r round(100 * cum_2[which.max(cat_p_2)], 1)` %. 
+
+- M3: the most likely response is *`r n_levels[which.max(cat_p_3)]`* (`r round(max(cat_p_3), digits = 3)`). Their probability of endorsing the item at all, that is, *`r n_levels[which.max(cat_p_3)]`* or lower, is the probability of *`r n_levels[which.max(cat_p_3)]`* at `r round(100 * cum_3[which.max(cat_p_3)], 1)` %. 
+
+
+```{r}
+#|label: check null Q2
+#|include: false
+
+# View thresholds produced, and how they are the same as the cumulative log-odds
+coef(null)
+obs_tab$Cumulative_Logodds[1:4]
+
+```
+
+### Comparing the Models
+
+```{r}
+#|label: comparing the models Q2
+
+# anova() on two clm models gives an LRT
+lrt <- anova(null, one_pred, financial, full_model)
+lrt
+```
+
+Overall, when comparing the models, M3 (`full_model`), which controls for financial behaviour and demographics like gender, income and age, improves fit by a statistically significant amount, χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`. The change in the degree of freedom is because M3 estimates four additional  parameters which are all dummy coded for their categories: `Gender` has two categories (`Male` and `Female`), `edu5` has five categories (`No high school diploma or GED`, `High school graduate (high school diploma or the equivalent GED)`, `Some college or Associate's degree`, `Bachelor's degree`, and `Master’s degree or higher`), and income and age have 7 categories (income: `Less than $10,000`, `$10,000 to $24,999`, `$25,000 to $49,999`, `$50,000 to $74,999`, `$75,000 to $99,999`, `$100,000 to $149,999`, `$150,000 or more` and age: `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65-74`, `75+`) for a total of `r lrt[4, "df"]` changes in degress od freedom. The χ² value and p-value also shows us that including the demographics signficiantly improved the fit of the model.
+```{r}
+#| label: logLik and AIC Q2
+
+# logLik() and AIC() pull the fit statistics from each model.
+# length(coef(...)) counts the estimated parameters.
+
+tibble(
+  Model = c("M0", "M1", "M2","M3"),
+  Parameters = c(length(coef(null)), length(coef(one_pred)), length(coef(financial)), length(coef(full_model))),
+  logLik = c(logLik(null), logLik(one_pred), logLik(financial), logLik(full_model)),
+  AIC = c(AIC(null), AIC(one_pred), AIC(financial), AIC(full_model))
+) |>
+  mutate(`ΔAIC` = AIC - min(AIC)) |>
+  gt() |>
+  fmt_number(columns = c(logLik, AIC, `ΔAIC`), decimals = 1)
+
+```
+
+
+AIC agrees with the likelihood ratio test: the full model is preferred by a substantial margin (ΔAIC = `r sprintf("%.1f", AIC(financial) - AIC(full_model))`).Therefore, I am choosing M3 (`full_model`) as it improved model fit significantly (χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`). 
+
+### Interpreting the Slope on the Latent Scale
+
+```{r}
+#| label: lrt aic values for inline coding Q2
+
+lr_stat <- lrt$LR.stat[4]
+lr_df <- lrt$df[4]
+lr_p <- lrt$`Pr(>Chisq)`[4]
+d_aic <- AIC(financial) - AIC(full_model)
+
+```
+
+The slope, beta = `r b_M3`, is on the latent logit scale. Experiencing Fraud moves a person's latent "credit score" as reflected by `credit_score` down by `r abs(b_M3)`. The middle categories are each about `r mean(diff(th_3)[2:3])` units wide on that scale, so experiencing fraud shifts someone by roughly `r 100 * abs(b_M3) / mean(diff(th_3)[2:3])`% of a category.
+
+### Check the Proportional Odds Assumption
+
+#### Testing Proportional Odds
+
+```{r}
+#| label: nominal test Q2
+
+nt <- nominal_test(full_model)
+nt
+
+```
+
+```{r}
+#| label:  nominal values for inline Q2
+#| echo: False
+
+nt_results <- as.data.frame(nt)
+
+significant_vars <- nt_results |>
+  tibble::rownames_to_column("variable") |>
+  filter(variable != "<none>",
+         `Pr(>Chi)` < .05)
+
+```
+
+The nominal test indicated that `r if (nrow(significant_vars) == 0) "none of the predictors significantly violated the proportional-odds assumption" else paste0("the following predictors significantly violated the proportional-odds assumption: ", paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; "))`. `r if (nrow(significant_vars) == 0) "A partial proportional-odds model was therefore not required." else "A partial proportional-odds model was therefore estimated, as shown below."`
+om))
+
+### Interpreting the Results
+
+#### Interpreting the Odds Ratio
+
+```{r}
+#| label: interpret odds ratio Q2
+
+or_tab <- tidy(full_model, conf.int = TRUE, conf.type = "Wald", exponentiate = TRUE) |>
+   filter(coef.type == "location")
+
+or_tab |>
+  gt() |>
+  fmt_number(
+    columns = where(is.numeric),
+    decimals = 3
+  )
+
+```
+
+**Severity of Fraud:** The odds ratio was `r round(or_tab$estimate[1], 1)`, 95% CI [`r round(or_tab$conf.low[1], 2)`, `r round(or_tab$conf.high[1], 1)`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced a more severe kind of fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud, controlling for financial characteristics and demographic variables. However, due to how two of the three predictor variables of interest are not considered significant, I tested a reduced model. 
+
+```{r}
+#| label: reduced model
+
+reduced_model_1 <- clm(
+  credit_score ~ fraud_amount_lost_log,
+  data = dat_sub_model
+)
+
+reduced_model_2 <- clm(
+  credit_score ~ fraud_amount_lost_log +
+    risk_tolerance_c +
+    emerg_fund_set_aside,
+  data = dat_sub_model
+)
+
+reduced_model_3 <- clm(
+  credit_score ~ fraud_amount_lost_log +
+    risk_tolerance_c +
+    emerg_fund_set_aside +
+    educ5 + gender + income + age_cat,
+  data = dat_sub_model
+)
+
+```
+
+```{r}
+#|label: comparing the reduced models
+
+# anova() on two clm models gives an LRT
+lrt <- anova(null, reduced_model_1, reduced_model_2, reduced_model_3)
+lrt
+
+restricted_comp <- anova(full_model, reduced_model_3)
+
+restricted_comp
+
+```
+The reduced model (`reduced_model_3`), which includes the amount of money lost as a measure of fraud severity alongside financial and demographic controls, was selected for further analysis. Comparisons using likelihood ratio tests indicated that this model provided a better fit than the null model (χ² = `r round(anova(null, reduced_model_3)$LR.stat[2], 2)`, p = `r format.pval(anova(null, reduced_model_3)$"Pr(>Chisq)"[2], digits = 3)`), while also having a lower AIC value to the full model. The comparison between the reduced and full models indicated that including the additional fraud measures did not significantly improve model fit (p = `r format.pval(anova(reduced_model_3, full_model)$"Pr(>Chisq)"[2], digits = 3)`). Therefore, `reduced_model_3` was retained as the preferred model, with the amount of money lost serving as the operational measure of fraud severity for the remaining analyses.
+
+Before interpreting the coefficients from the selected model, the proportional odds assumption was assessed using a nominal effects test. This test evaluates whether the relationship between each predictor and credit standing is consistent across the different thresholds of the ordinal outcome.
+
+```{r}
+#| label: reduced nominal test
+
+nt <- nominal_test(reduced_model_3)
+nt
+
+```
+
+```{r}
+#| label:  reduced nominal values for inline
+#| echo: False
+
+nt_results <- as.data.frame(nt)
+
+significant_vars <- nt_results |>
+  tibble::rownames_to_column("variable") |>
+  filter(variable != "<none>",
+         `Pr(>Chi)` < .05)
+
+```
+
+The nominal test indicated that `r if (nrow(significant_vars) == 0) "none of the predictors significantly violated the proportional-odds assumption" else paste0("the following predictors significantly violated the proportional-odds assumption: ", paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; "))`. `r if (nrow(significant_vars) == 0) "A partial proportional-odds model was therefore not required." else "A partial proportional-odds model was therefore estimated, as shown below."`
+om))
+
+#### Testing subset of data with missing responses only for "fraud_amount_lost_log"
+Since the reduced model performed better, I will test the model adding in responses that were dropped from the previous analysis due to missing data. However, as these models would not be nested with the original analysis, they will only be compared among the new models tested. 
+
+```{r}
+#| label: reduced data set
+
+dat_red_model <- dat_sub |>
+  select(credit_score, fraud_amount_lost,
+         emerg_fund_set_aside, risk_tolerance, educ5, gender, income, age_cat) |>
+  drop_na(credit_score, fraud_amount_lost) |>
+  mutate(
+    risk_tolerance_c    = risk_tolerance - mean(risk_tolerance),
+    fraud_amount_lost_c = fraud_amount_lost - mean(fraud_amount_lost, na.rm = TRUE),
+    fraud_amount_lost_log = log10(fraud_amount_lost)
+  )
+
+n_dat_red_model <- nrow(dat_red_model)
+
+```
+
+After dropping missing cases there were `r n_dat_red_model` respondents used in this analysis. Therefore `r n_dat_sub - n_dat_red_model` respondents had missing values and were removed from the analysis. This was `r (n_dat_sub - n_dat_red_model)/(n_dat_sub) * 100`% of the original subset of respondents and were removed under the assumptions stated in the missing data section. Although this is a large proportion of the data being removed I will continue with the analysis while keeping in mind the inferences must be made with caution and this is a larger sample than I was previously going to use.  
+
+```{r}
+#| label: Credit Score counts reduced Q2
+
+# Count how many people chose each response option for credit_score
+cs_counts <- dat_red_model |>
+  count(credit_score) |>
+  # p is the proportion of the sample in each category, P(Y = j).
+  mutate(p = n / sum(n))
+
+```
+
+
+```{r}
+#| label: format reduced table Q2
+
+cs_counts |>
+   mutate(p = round(p, digits = 3)) |>
+  gt()
+
+```
+
+```{r}
+#| label: reduced model 2
+
+null <- clm(
+  credit_score ~ 1, 
+  data = dat_red_model
+)
+
+reduced_model_1 <- clm(
+  credit_score ~ fraud_amount_lost_log,
+  data = dat_red_model
+)
+
+reduced_model_2 <- clm(
+  credit_score ~ fraud_amount_lost_log +
+    risk_tolerance_c +
+    emerg_fund_set_aside,
+  data = dat_red_model
+)
+
+reduced_model_3 <- clm(
+  credit_score ~ fraud_amount_lost_log +
+    risk_tolerance_c +
+    emerg_fund_set_aside +
+    educ5 + gender + income + age_cat,
+  data = dat_red_model
+)
+
+```
+
+```{r}
+#|label: comparing the reduced models 2
+
+# anova() on two clm models gives an LRT
+lrt <- anova(null, reduced_model_1, reduced_model_2, reduced_model_3)
+lrt
+
+```
+
+The reduced model (`reduced_model_3`), which includes the amount of money lost as a measure of fraud severity alongside financial and demographic controls, was selected for further analysis. Comparisons using likelihood ratio tests indicated that this model provided a better fit than the other models (χ² = `r round(anova(reduced_model_2, reduced_model_3)$LR.stat[2], 2)`, p = `r format.pval(anova(reduced_model_2, reduced_model_3)$"Pr(>Chisq)"[2], digits = 3)`). Therefore, `reduced_model_3` was retained as the preferred model, with the amount of money lost serving as the operational measure of fraud severity for the remaining analyses.
+
+Before interpreting the coefficients from the selected model, the proportional odds assumption was assessed using a nominal effects test. This test evaluates whether the relationship between each predictor and credit standing is consistent across the different thresholds of the ordinal outcome.
+
+```{r}
+#| label: reduced nominal test 2
+
+nt <- nominal_test(reduced_model_3)
+nt
+
+```
+
+```{r}
+#| label:  reduced nominal values for inline 2
+#| echo: False
+
+nt_results <- as.data.frame(nt)
+
+significant_vars <- nt_results |>
+  tibble::rownames_to_column("variable") |>
+  filter(variable != "<none>",
+         `Pr(>Chi)` < .05)
+
+```
+
+The nominal test indicated that `r if (nrow(significant_vars) == 0) "none of the predictors significantly violated the proportional-odds assumption" else paste0("the following predictors significantly violated the proportional-odds assumption: ", paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; "))`. `r if (nrow(significant_vars) == 0) "A partial proportional-odds model was therefore not required." else "A partial proportional-odds model was therefore estimated, as shown below."`
+om))
+
+### Fitting a Partial Proportional Odds Model
+
+```{r}
+#| label: partial prop odds Q2 reduced
+
+#partial odds model
+m_nom <- clm(credit_score ~ fraud_amount_lost_log +
+    risk_tolerance_c +
+    emerg_fund_set_aside +
+    educ5 + income + age_cat,
+    nominal = ~ gender,
+  data = dat_red_model
+)
+
+#compare the two models to see which has superior fit
+
+m_nom_comp <- anova(reduced_model_3, m_nom)
+m_nom_comp
+```
+
+```{r}
+#| label: nominal coefficients for inline reduced Q2
+#| include: False
+
+# Look at the estimates: There are 63 lines, and 5:56 are the nominal estimates 
+
+coef(m_nom)
+
+# Extract coefficient names
+coef_names <- names(coef(m_nom))
+
+# Identify the thresholds belonging to those predictors
+nominal_index <- grepl(
+  "\\.(risk_tolerance_c|emerg_fund_set_aside|educ5|gender|age_cat)",
+  coef_names
+)
+
+# Extract estimates and standard errors
+nom_est <- coef(m_nom)[nominal_index]
+
+nom_se <- sqrt(diag(vcov(m_nom)))[names(nom_est)]
+
+
+threshold_or <- tibble(
+  Threshold = names(nom_est),
+  Estimate = nom_est,
+  SE = nom_se,
+  OR = exp(-Estimate),              
+  low = exp(-(Estimate + 1.96 * SE)),
+  high = exp(-(Estimate - 1.96 * SE))
+)
+
+threshold_or |>
+  gt() |>
+  tab_header ("Non-Proportional Odds Model Estimates") |>
+  fmt_number(
+    columns = where(is.numeric),
+    decimals = 2
+  )
+
+```
+
+These results further demonstrate that gender in `reduced_model_3`, violated the proportional odds assumption. The likelihood ratio test indicated that allowing the effects of `r paste(paste0(significant_vars$variable), collapse = ", ")` to vary across response threshold in the nominal model (`m_nom`) significantly improved model fit χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`.
+
+### Interpreting the Results
+
+#### Interpreting the Odds Ratio
+
+```{r}
+#| label: reduced interpret odds ratio
+
+or_red <- tidy(m_nom, conf.int = TRUE, conf.type = "Wald", exponentiate = TRUE) |>
+   filter(coef.type == "location")
+
+or_red |>
+  gt() |>
+  fmt_number(
+    columns = where(is.numeric),
+    decimals = 3
+  )
+
+or_red|>
+  filter(term=="fraud_amount_lost_log")
+
+```
+
+As an odds ratio is not a change in the number of categories, nor a ratio of probabilities, The following table translates it into probabilities.
+
+```{r}
+#| label: predicting probabilities by fraud severity
+
+
+# Create test values to use for prediction
+severity_values <- c(100, 1000, 10000, 100000)
+severity_log <- log10(severity_values)
+
+# Predict probabilities for each amount lost
+pred_severity <- lapply(severity_log, function(x) {
+  predict(
+    m_nom,
+    newdata = dat_red_model |>
+      mutate(fraud_amount_lost_log = x) |>
+      select(-credit_score),
+    type = "prob"
+  )$fit
+})
+
+# Calculate average predicted probabilities for each amount
+prob_tab <- bind_rows(
+  lapply(seq_along(severity_values), function(i) {
+    as_tibble_row(colMeans(pred_severity[[i]])) |>
+      mutate(Amount_Lost = severity_values[i])
+  })
+) |>
+  relocate(Amount_Lost)
+
+# Display the results
+prob_tab |>
+  gt() |>
+  tab_header(
+    title = "Predicted Credit Standing Probabilities by Fraud Severity"
+  ) |>
+ fmt_number(
+    columns = Amount_Lost,
+    decimals = 0,
+    use_seps = TRUE
+  ) |>
+  fmt_percent(
+    columns = -Amount_Lost,
+    decimals = 1
+  )
+
+```
+
+The predicted probabilities indicate an unexpected positive relationship between the amount of money lost to fraud and self-reported credit standing. As the amount lost increased from $100 to $100,000, the predicted probability of reporting Excellent credit increased from `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. Conversely, the predicted probability of reporting Very poor credit decreased from `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. This pattern is contrary to the expectation that more severe fraud experiences, reflected by greater financial losses, would be associated with poorer credit standing. Instead, higher reported losses were associated with a greater predicted probability of reporting Excellent credit standing, holding respondents' other observed characteristics constant. This unexpected finding should be interpreted cautiously and does not suggest that experiencing greater financial losses improves credit standing.
+
+#### Plotting Predicted Category Probabilities
+
+```{r}
+#| label: preparing graph data and stacked plot Q2
+
+prob_plot <- prob_tab |>
+  pivot_longer(
+    cols = -Amount_Lost,
+    names_to = "response.level",
+    values_to = "predicted"
+  )
+
+prob_plot |>
+  ggplot(aes(
+    x = factor(Amount_Lost),
+    y = predicted,
+    fill = response.level
+  )) +
+  geom_col(position = "dodge") +
+  scale_y_continuous(
+    labels = scales::label_percent(),
+    limits = c(0, 1)
+  ) +
+  labs(
+    title = "Predicted Credit Standing by Fraud Severity",
+    x = "Amount of Money Lost to Fraud ($)",
+    y = "Predicted Probability",
+    fill = "Credit Standing"
+  ) +
+  theme_minimal()
+```
+
+The predicted probability plot illustrates a shift in the distribution of self-reported credit standing among respondents who experienced more severe fraud. Respondents who lost the most money to fraud, had a higher proportion of predicted responses in the highest credit-score category (Excellent) and a smaller proportion across the lower categories. This pattern is consistent with a positive association between fraud severity and self-reported credit standing.
+
+## Results and Discussion of Question 2
+
+I fit a cumulative logit (proportional-odds) model predicting responses to "self-reported credit scores" from those who experienced fraud at varying levels of severity (N= `r format(nrow(dat_sub_model), big.mark = ",")`). I controlled for financial experience and for demographics using the same procedure and reasoning as Question 1. 
+
+Overall these variable improved fit over the previous models, χ²^2(`r lr_df`) = `r round(lr_stat,2)`, p `r round(lr_p, 3)` but the proportional-odds assumption was confirmed as non of the variables were significant during the proportional-odds test. 
+
+However, when analyzing the odds ratio for the complete model, two of the proxy variables (`fraud_lost_money`, `fraud_time_spent_recovering`) for the severity of fraud were not significant. I tested three additional models with the two variables removed, using only `fraud_amount_lost_log` as the proxy for fraud severity. The reduced, full model that included all of the controls and the predictor of ``fraud_amount_lost_log` significantly improved model fit over the full model χ²(`r round(restricted_comp[2, "df"], 2)`) = `r round(restricted_comp[2, "LR.stat"], 2)`, `r ifelse(restricted_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(restricted_comp[2, "Pr(>Chisq)"], 3)))`. I then added the variables that were removed due to missing values for the two variables that were dropped and reran the analysis (n = `r n_dat_red_model`). However. the proportional-odds assumption did not hold for the following predictors: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")` and so I fit a partial proportional-odds model (`m_nom`) so these variables could vary across the four response thresholds.
+
+The partial proportional-odds model significantly improved model fit over the full reduced model χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`.  
+
+Overall, the odds ratio for every one-unit increase in the log-transformed amount lost, the odds of reporting a higher credit-standing category are multiplied by `r round(or_red$estimate[1],2)`, 95% CI [`r round(or_red$conf.low[1], 2)`, `r round(or_red$conf.high[1], 2)`], `r ifelse(or_red$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_red$p.value[1], 3)))`. Therefore, respondents who experienced more severe fraud had a **`r round(100 * (or_red$estimate[1] - 1))`%  higher odds** of reporting a higher credit-score category than respondents with smaller amounts of money lost. Furthermore, As the amount lost increased from $100 to $100,000, the predicted probability of reporting Excellent credit increased from `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. Conversely, the predicted probability of reporting Very poor credit decreased from `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. These results suggest that experiencing more severe fraud is associated with a shift toward higher self-reported credit standing which does not support my earlier prediction.
+
+# Discussion 
+
+Overall, the findings provided mixed support for the research expectations. Question 1 showed the expected relationship between fraud experience and credit standing, whereas Question 2 revealed an unexpected positive association between fraud severity and credit standing. One possible explanation is that, even after controlling for income, other factors related to financial resources and wealth may help explain this relationship. For example, individuals with greater financial resources may be more likely to experience larger dollar losses simply because they have more money available to be targeted. Therefore, the amount of money lost may not necessarily reflect greater financial vulnerability or poorer financial standing, but rather differences in individuals' financial circumstances and capacity to absorb losses. These findings should be interpreted cautiously, as the observational nature of the data prevents causal conclusions, and self-reported fraud experiences and credit standing may be subject to reporting or measurement limitations. Nevertheless, the findings highlight the importance of distinguishing between experiencing fraud and the financial severity of that experience when examining the relationship between fraud and financial well-being.
