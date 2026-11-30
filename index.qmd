@@ -368,9 +368,8 @@ shed_clean <- shed_clean %>%
 
     fraud_lost_money = factor(
       str_trim(fraud_lost_money),
-      levels = c("I lost money, but all of it was recovered or refunded",
-                 "I lost money, but some of it was recovered",
-                 "I lost money, and none of it was recovered or refunded",
+      levels = c("I lost money, and none of it was recovered or refunded",
+                 "I lost money, but some of it was recovered", "I lost money, but all of it was recovered or refunded",
                  "No money was ever transferred out of or taken from my account",
                  "I don't know")
     )
@@ -382,19 +381,21 @@ shed_clean <- shed_clean %>%
 
 ### Phenomenon of Interest
 
-Consumer's perceptions about their own financial health and well-being are vastly different. One major business area in financials are credit cards. There is also an uptick in cashless business that require either credit or debit. However, there are many people who prefer not to have credit cards or believe they will not be approved for a credit card. One area that should be looked into more is what causes people to believe their financial health is poor. I believe that after experiencing some kind of scam or fraud people will self-report lower credit ratings.
+Consumers' perceptions of their financial health and well-being can be shaped by a variety of financial experiences. Credit standing is one aspect of financial well-being that may influence consumers' access to financial products and services. For example, there has been an uptick in cashless businesses that require either credit or debit. Therefore, determining consumers comfort with credit is relevant to businesses today. However, there are many people who prefer not to have credit cards or believe they will not be approved for a credit card. By understanding what can cause varying perceptions of credit, we can understand some of the reasons people believe their financial health is poor.
+
+One perception of credit is the perceived credit standing of consumers. Consumers may not know their exact credit score but they most likely have an understanding of where their credit score sits from very poor to excellent. One factor that may influence perceived credit standing is having experienced fraud. Experiences with fraud and scams can create financial losses, uncertainty, and concerns about financial security. As an experience with fraud can change a consumers understanding of their finances it could be associated with how they perceive their overall credit standing. I expect that after a consumer experiences fraud or a scam, they will have a higher probability of self-reporting lower credit ratings than someone who has not had that experience.
 
 ### Research Question
 
-Does experiencing fraud/scams predict self-reported credit standing, controlling for financial behavior and demographics?
+Is experiencing fraud or a scam associated with self-reported credit standing, after accounting for financial characteristics and demographic factors?
 
 This will be analyzed in two parts: 
-Question 1: Does experiencing fraud predict self-reported credit standing? 
-Question 2: Does the severity of the fraud experienced predict self-reported credit standing? 
+Question 1: Is experiencing fraud associated with self-reported credit standing? 
+Question 2: Is the severity of the fraud experienced associated with self-reported credit standing? 
 
 ### Variables of Interest
 
-Therefore, the predictor variables of interest relate to experiencing Fraud and Scams, while controlling for other financial behaviour and demographic variables. The predictor variables of interest for Q1 are experiencing either a credit card scam or any other type of fraud which will be collapsed into one variable of interest (`fraud`) which is a binary variable of either `Yes` for someone who experienced a fraud or scam or `No` for someone who did not experience a fraud or scam. The predictor variables of interest for Q2 relate to the severity of the fraud experienced: `fraud_amount_lost` is the dollar value (USD) with larger values resulting in more severe levels of experienced fraud; `fraud_lost_money` is a categorical variable describing how much money was recovered from the experienced fraud with more recovered funds equaling less severe fraud; `fraud_time_spent_recovering` looks at how much time was spent recovering lost funding with more time related to more severe fraud. Then financial behaviour and demographic were included as controls in different nested models. The full set of variables that will be used throughout this analysis appear in Table 1.
+Therefore, the predictor variables of interest relate to experiencing fraud and scams, while controlling for other financial behaviour and demographic variables. The predictor variables of interest for Q1 are experiencing either a credit card scam or any other type of fraud which will be collapsed into one variable of interest (`fraud`) which is a binary indicator coded either `Yes` for someone who experienced a fraud or scam or `No` for someone who did not experience a fraud or scam. The predictor variables of interest for Q2 relate to the severity of the fraud experienced: `fraud_amount_lost` is the dollar value (USD) lost, with larger values resulting in more severe levels of experienced fraud; `fraud_lost_money` is a categorical variable describing how much money was recovered from the experienced fraud with more recovered funds equaling less severe fraud; `fraud_time_spent_recovering` looks at how much time was spent recovering lost funds with more time indicating a greater recovery burden and thus is a proxy for more severe fraud. Then financial characteristics and demographic variables were included as controls in different nested models. The full set of variables that will be used throughout this analysis appear in Table 1.
 
 *Table 1*: Variable names, definitions and the role each variable will play in the following analysis.
 
@@ -415,25 +416,25 @@ Therefore, the predictor variables of interest relate to experiencing Fraud and 
 
 ### Prediction:
 
-I expect that both the occurrence and severity of fraud exposure will predict lower self-reported credit scores, even when the fraud was unrelated to credit specifically, because victims may generalize the experience to their overall sense of financial security.
+I expect that both the occurrence of fraud and the resulting severity of the fraud will be associated with lower self-reported credit scores, even when the fraud was unrelated to credit specifically. I expect these results because victims may generalize the experience to their overall sense of financial security, undermining their overall sense of financial wellbeing. 
 
 # Methods
 
 ### Overview of the Data Set
 
-The data set (`public2025`) comes from the Federal Reserve of the United States. It is a publicly available data set that includes data from the Board's 13th annual Survey of Household Economics and Decisionmaking. The survey was conducted in October 2025 and the data set was made publicly available in May 2026. It focuses on the financial lives of `r n` U.S adults and their families to assess financial well-being, employment, care work, income, expenses, economic hardships, savings, banking, credit, and housing.
+The data set (`public2025`) comes from the Board of Governors of the Federal Reserve of the United States. It is a publicly available data set that includes data from the Board's 13th annual Survey of Household Economics and Decisionmaking. The survey was conducted in October 2025 and the data set was made publicly available in May 2026. The survey examines the financial lives of `r n` U.S. adults and their families to assess financial well-being, employment, care work, income, expenses, economic hardships, savings, banking, credit, and housing.
 
 Full citation: Board of Governors of the Federal Reserve System. (2026). Survey of Household Economics and Decisionmaking \[Data set\]. https://doi.org/10.17016/datasets.002
 
 ### Data Preparation
 
-The raw SHED file (`public2025.csv`) was imported and variable names standardized with `janitor::clean_names()`. From the full set of survey items, 90+ variables relevant to financial well-being, fraud/scam exposure, credit experiences, savings/investment behavior, and demographics were selected and renamed to interpretable labels (e.g., `bk47_a` → `fraud_cc_experienced`). The 90+ variables were kept as they pertain to my research interests but the variables that will be used in this analysis appear in Table 1.
+The raw SHED file (`public2025.csv`) was imported and variable names standardized with `janitor::clean_names()`. More than 90 variables were retained in the cleaned dataset because they may be relevant to broader research interests and were renamed to interpretable labels (e.g., `bk47_a` → `fraud_cc_experienced`). However, only the variables that will be used in this analysis appear in Table 1.
 
-Likert-type and banded items (e.g., credit approval confidence) were converted to ordered factors with explicit level ordering to preserve their ordinal structure for modeling. Nominal demographic variables (e.g gender) were converted to unordered factors. Risk tolerance, originally a free-text/labeled 0–10 scale, was numerically extracted via regular expression to recover its underlying continuous scale.
+Likert-type and banded items (e.g., credit approval confidence) were converted to ordered factors with explicit level ordering to preserve their ordinal structure for modeling. Nominal demographic variables (e.g. gender) were converted to unordered factors. Risk tolerance, originally a free-text/labeled 0–10 scale, was numerically extracted via regular expression to recover its underlying continuous scale.
 
 #### Variable Selection
 
-The specific variables that will be used in this analysis were then specifically selected so they can be viewed quickly for the purpose of this analysis. 
+The specific variables that will be used in this analysis were then specifically selected to create a smaller data set for the purpose of this analysis. 
 
 ```{r}
 #| label: variable selection for analysis
@@ -480,15 +481,15 @@ n_dat_sub <- nrow(dat_sub)
 
 Missingness in this dataset arises from two distinct sources, which were treated differently. First, the SHED questionnaire uses extensive skip logic: items in the fraud module (e.g., payment method involved, P2P service used, bank actions taken) were only administered to the subset of respondents (n = `r n_dat_sub`) who first indicated experiencing fraud or a scam (`bk47_a`/`bk47_b`). For these variables, NA reflects structural non-applicability rather than non-response, and was retained as a meaningful "not applicable" state rather than imputed or treated as missing data in the conventional sense.
 
-Second, a smaller amount of genuine item non-response occurs where respondents selected "Don't know" or left an item blank on substantive questions, including the outcome variable (`credit_score`). These cases were treated as missing at random (MAR) with respect to the analytic sample and handled via complete-case analysis for the regression models; the rate of such missingness was low and is reported in the Results.
+Second, a smaller amount of genuine item non-response occurs where respondents selected "Don't know" or left an item blank on substantive questions, including the outcome variable (`credit_score`). These cases were excluded through complete-case analysis which assumes that the missing variables were missing at random (MAR). The rate of such missingness is reported in the Results.
 
 ### Analytic Strategy
 
 Because credit_score is an ordered categorical outcome (Very poor to Excellent), ordinal logistic regression (proportional-odds model) was used for both analyses. Two complementary models address the research question:
 
-Full-sample model: Among all respondents, self-reported credit score was regressed on a binary indicator of any fraud/scam exposure (`fraud_cc_experienced` and `fraud_other_experienced`), controlling for investment/savings behavior (`risk_tolerance`, `emerg_fund_set_aside`) and demographics (`educ5`, `gender`). This model tests whether the mere occurrence of fraud exposure is associated with lower self-reported credit standing.
+**Full-sample model**: Among all respondents, self-reported credit score was regressed on a binary indicator of any fraud or scam exposure. The binary indicator, `fraud` was created by combing respondents' reports of experiencing fraud using the variables `fraud_cc_experienced` and `fraud_other_experienced`. I also included controlled variables for investment/savings behavior (`risk_tolerance`, `emerg_fund_set_aside`) and demographics (e.g. `educ5`, `gender`). This model tests whether the mere occurrence of fraud exposure is associated with lower self-reported credit standing.
 
-Severity model (fraud-exposed subsample): Restricting the sample to respondents who reported experiencing fraud, credit score was regressed on severity indicators (`fraud_lost_money`, `fraud_amount_lost`, `fraud_time_spent_recovering`), with the same demographic and financial-behavior controls. This model tests whether, conditional on having experienced fraud, greater severity of the experience predicts lower self-reported credit standing.
+**Severity model (*fraud-exposed subsample*)**: Restricting the sample to respondents who reported experiencing fraud, credit score was regressed on severity indicators (`fraud_lost_money`, `fraud_amount_lost`, `fraud_time_spent_recovering`), with the same demographic and financial-behavior controls. This model tests whether, conditional on having experienced fraud, greater severity of the experience is associated with lower self-reported credit standing.
 
 Model comparison (e.g., nested likelihood-ratio tests, AIC/BIC) and proportional-odds assumption checks will be reported alongside parameter estimates on both the log-odds and odds-ratio scale for interpretability.
 
@@ -526,7 +527,7 @@ n_dat_full_model <- nrow(dat_full_model)
 
 ```
 
-After dropping missing cases there were `r n_dat_full_model` respondents used in this analysis. Therefore `r n_dat_full - n_dat_full_model` respondents had missing values and were removed from the analysis. This was  `r round((n_dat_full - n_dat_full_model)/(n_dat_full), 2) * 100`% of the original respondents and were removed under the assumptions stated in the missing data section. 
+After excluding respondents with incomplete data on the variables included in the model, there were `r n_dat_full_model` respondents used in this analysis. A total of `r n_dat_full - n_dat_full_model` respondents were excluded, representing  `r round((n_dat_full - n_dat_full_model)/(n_dat_full), 2) * 100`% of the original sample. 
 
 ```{r}
 #| label: Credit Score counts
@@ -639,7 +640,7 @@ obs_tab |>
 
 #### Specifying and Estimating Cumulative logit Models
 
-As I stated above, the outcome `crredit_score - percevied credit score` is ordinal - the response categories have a meaningful order (*Very poor < Poor < Fair < Good < Excellent*) but the distances between response options cannot be assumed equal as people may interpret the response categories differently. Therefore, an appropriate model should estimate the probability of an individual responding in each ordered category which is why an ordinal model suits this response outcome.
+As I stated above, the outcome `credit_score - percevied credit score` is ordinal - the response categories have a meaningful order (*Very poor < Poor < Fair < Good < Excellent*) but the distances between response options cannot be assumed equal as people may interpret the response categories differently. Therefore, an appropriate model should estimate the probability of an individual responding in each ordered category which is why an ordinal model suits this response outcome.
 
 ### Estimating the Nested Models
 
@@ -651,8 +652,8 @@ The models I test can be seen in Table 2
 |:-----------------------|:-----------------------|:-----------------------|
 | M0: Null | Intercept Only | Baseline Model |
 |M1: Fraud (`one_pred`) | Experienced fraud | Tests the primary relationship |
-| M2: Financial (`financial`) | Tests experienced Fraud + financial controls| Tests whether the relationship holds with financial characteristics |
-| M3: Demographics (`full_model`) | Experienced fraud + financial controls + demographics | Tests whether the relationship holds while controlling for demographics|
+| M2: Financial (`financial`) | M1 + financial controls| Tests whether the relationship holds with financial characteristics |
+| M3: Demographics (`full_model`) | M2 + demographics | Tests whether the relationship holds while controlling for demographics|
 
 ```{r}
 #| label: Nested Models Full
@@ -815,7 +816,7 @@ obs_tab$Cumulative_Logodds[1:4]
 
 ```
 
-As can be seen with the above output, the null model has the same thresholds as the observed cumulative log-odds. This is because in a null model without any predictors, the thresholds are estimated using the cumulative log-odds from the data. The one-pred/financial/full_model model's use Experienced Fraud as a predictor, so the thresholds are now estimated using the difference in fraud experience Therefore, since the predictor is included in the model, the probability of selecting different response categories is reliant on the predictor. 
+As can be seen with the above output, the null model has the same thresholds as the observed cumulative log-odds. This is because in a null model without any predictors, the thresholds are estimated using the cumulative log-odds from the data. The `one-pred`/`financial`/`full_model` model's use Experienced Fraud as a predictor, so the thresholds are now estimated using the difference in fraud experience Therefore, since the predictor is included in the model, the probability of selecting different response categories is reliant on the predictor. 
 
 ### Comparing the Models
 
@@ -888,7 +889,7 @@ significant_vars <- nt_results |>
 
 ```
 
-The nominal test was significant for the following variables: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")`.  and so I will also  use a partial proportional-odds model as seen below.
+The nominal test was significant for the following variables: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")`  and so I will also  use a partial proportional-odds model to allow these variables coefficients to vary across thersholds.
 
 ### Fitting a Partial Proportional Odds Model
 
@@ -967,7 +968,7 @@ or_tab |>
 
 ```
 
-**Experiencing Fraud:** The odds ratio was `r round(or_tab$estimate[1], 2)`, 95% CI [`r round(or_tab$conf.low[1], 2)`, `r round(or_tab$conf.high[1], 2)`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud, controlling for financial characteristics and demographic variables.
+**Experiencing Fraud:** The odds ratio was `r round(or_tab$estimate[1], 2)`, 95% CI [`r round(or_tab$conf.low[1], 2)`, `r round(or_tab$conf.high[1], 2)`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore, respondents who experienced fraud had **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud, controlling for financial characteristics and demographic variables.
 
 As an odds ratio is not a change in the number of categories, nor a ratio of probabilities, The following table translates it into probabilities and as the predictor of interest, experienced fraud, is binary table shows the probabilities for choosing each credit score if someone experienced or did not experience fraud. 
 ```{r}
@@ -1079,7 +1080,7 @@ n_dat_sub_model <- nrow(dat_sub_model)
 
 ```
 
-After dropping missing cases there were `r n_dat_sub_model` respondents used in this analysis. Therefore `r n_dat_sub - n_dat_sub_model` respondents had missing values and were removed from the analysis. This was `r (n_dat_sub - n_dat_sub_model)/(n_dat_sub) * 100`% of the original subset of respondents and were removed under the assumptions stated in the missing data section. Although this is a large proportion of the data being removed I will continue with the analysis while keeping in mind the inferences must be made with caution. 
+After excluding respondents with incomplete data on the variables included in the model there were `r n_dat_sub_model` respondents used in this analysis. A total of `r n_dat_sub - n_dat_sub_model` respondents were excluded representing `r (n_dat_sub - n_dat_sub_model)/(n_dat_sub) * 100`% of the original subset of respondents. Although this is a large proportion of the data being removed, I will continue with the analysis while keeping in mind the inferences must be made with caution. 
 
 ```{r}
 #| label: Credit Score counts Q2
@@ -1161,14 +1162,14 @@ obs_tab |>
 
 The models I test can be seen in Table 3
 
-*Table 3*: Nested Models for Question 1
+*Table 3*: Nested Models for Question 2
 
 | Model | Predictors | Purpose |
 |:-----------------------|:-----------------------|:-----------------------|
 | M0: Null | Intercept Only | Baseline Model |
-|M1: Fraud Severity (`one_pred`) | Tests Fraud Severity | Tests the primary relationship |
-| M2: Financial (`financial`) | Tests Fraud Severity + financial controls| Tests whether the relationship holds with financial characteristics |
-| M3: Demographics (`full_model`) | Tests Fraud Severity + financial controls + demographics | Tests whether the relationship holds while controlling for demographics|
+|M1: Fraud Severity (`one_pred`) | Tests Fraud Severity with the three fraud severity indicators | Tests the primary relationship |
+| M2: Financial (`financial`) | M1 + financial controls| Tests whether the relationship holds with financial characteristics |
+| M3: Demographics (`full_model`) | M2 + demographics | Tests whether the relationship holds while controlling for demographics|
 
 ```{r}
 #| label: Nested Models Q2
@@ -1264,7 +1265,7 @@ cat_p_3 <- diff(c(0, cum_3, 1))
 
 ```
 
-The estimated slopes for the fraud-related coefficients of M1 (`one_pred`) are beta = `r round(b_M1, 3)`, of M2 (` financial`) are beta = `r round(b_M2, 3)`and of M3 (`full_model`) are beta = `r round(b_M3, 3)`. All three coefficients were negative, suggesting that experiencing fraud is associated with **lower** log-odds of being in a higher credit-score category. This suggests a shift toward the lower ("Very poor" / "Poor") credit-score categories among respondents who experienced fraud.
+The estimated coefficients for the fraud-related predictors varied in direction and magnitude across the three models. The coefficient for respondents who lost money but recovered or received a full refund was positive across M1 (one_pred), M2 (financial), and M3 (full_model), although its magnitude decreased as additional controls were introduced. This indicates higher log-odds of reporting a higher credit-score category compared with respondents who lost money and recovered none of it, holding the other predictors constant. Similarly, the coefficient for the log-transformed amount lost was positive across all three models, although its magnitude also decreased after adding financial and demographic controls. In contrast, the coefficients for time spent recovering varied across the models. Because this variable was coded using polynomial contrasts, these coefficients represent different patterns in the relationship between recovery time and perceived credit standing rather than direct comparisons between individual categories. Overall, the results suggest that the associations between fraud-related experiences and perceived credit standing differ depending on the specific dimension of fraud being examined.
 
 ### Probability Table
 
@@ -1359,7 +1360,7 @@ lrt <- anova(null, one_pred, financial, full_model)
 lrt
 ```
 
-Overall, when comparing the models, M3 (`full_model`), which controls for financial behaviour and demographics like gender, income and age, improves fit by a statistically significant amount, χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`. The change in the degree of freedom is because M3 estimates four additional  parameters which are all dummy coded for their categories: `Gender` has two categories (`Male` and `Female`), `edu5` has five categories (`No high school diploma or GED`, `High school graduate (high school diploma or the equivalent GED)`, `Some college or Associate's degree`, `Bachelor's degree`, and `Master’s degree or higher`), and income and age have 7 categories (income: `Less than $10,000`, `$10,000 to $24,999`, `$25,000 to $49,999`, `$50,000 to $74,999`, `$75,000 to $99,999`, `$100,000 to $149,999`, `$150,000 or more` and age: `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65-74`, `75+`) for a total of `r lrt[4, "df"]` changes in degress od freedom. The χ² value and p-value also shows us that including the demographics signficiantly improved the fit of the model.
+Overall, when comparing the models, M3 (`full_model`), which controls for financial behaviour and demographics (e.g. gender, income and age), improves fit by a statistically significant degree, χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`. The change in the degree of freedom is because M3 estimates four additional  parameters which are all dummy coded for their categories: `Gender` has two categories (`Male` and `Female`), `edu5` has five categories (`No high school diploma or GED`, `High school graduate (high school diploma or the equivalent GED)`, `Some college or Associate's degree`, `Bachelor's degree`, and `Master’s degree or higher`), and income and age have 7 categories (income: `Less than $10,000`, `$10,000 to $24,999`, `$25,000 to $49,999`, `$50,000 to $74,999`, `$75,000 to $99,999`, `$100,000 to $149,999`, `$150,000 or more` and age: `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65-74`, `75+`) for a total of `r lrt[4, "df"]` changes in degrees of freedom. The χ² value and p-value also shows us that including the demographics significantly improved the fit of the model.
 ```{r}
 #| label: logLik and AIC Q2
 
@@ -1379,7 +1380,7 @@ tibble(
 ```
 
 
-AIC agrees with the likelihood ratio test: the full model is preferred by a substantial margin (ΔAIC = `r sprintf("%.1f", AIC(financial) - AIC(full_model))`).Therefore, I am choosing M3 (`full_model`) as it improved model fit significantly (χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`). 
+AIC agrees with the likelihood ratio test: the full model is preferred over M2 (ΔAIC = `r sprintf("%.1f", AIC(financial) - AIC(full_model))`).Therefore, I am choosing M3 (`full_model`) as it improved model fit significantly (χ²(`r lrt[4, "df"]`) = `r round(lrt[4, "LR.stat"], 2)`, `r ifelse(lrt[4, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(lrt[4, "Pr(>Chisq)"], 3)))`). 
 
 ### Interpreting the Slope on the Latent Scale
 
@@ -1392,8 +1393,6 @@ lr_p <- lrt$`Pr(>Chisq)`[4]
 d_aic <- AIC(financial) - AIC(full_model)
 
 ```
-
-The slope, beta = `r b_M3`, is on the latent logit scale. Experiencing Fraud moves a person's latent "credit score" as reflected by `credit_score` down by `r abs(b_M3)`. The middle categories are each about `r mean(diff(th_3)[2:3])` units wide on that scale, so experiencing fraud shifts someone by roughly `r 100 * abs(b_M3) / mean(diff(th_3)[2:3])`% of a category.
 
 ### Check the Proportional Odds Assumption
 
@@ -1421,7 +1420,6 @@ significant_vars <- nt_results |>
 ```
 
 The nominal test indicated that `r if (nrow(significant_vars) == 0) "none of the predictors significantly violated the proportional-odds assumption" else paste0("the following predictors significantly violated the proportional-odds assumption: ", paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; "))`. `r if (nrow(significant_vars) == 0) "A partial proportional-odds model was therefore not required." else "A partial proportional-odds model was therefore estimated, as shown below."`
-om))
 
 ### Interpreting the Results
 
@@ -1442,7 +1440,9 @@ or_tab |>
 
 ```
 
-**Severity of Fraud:** The odds ratio was `r round(or_tab$estimate[1], 1)`, 95% CI [`r round(or_tab$conf.low[1], 2)`, `r round(or_tab$conf.high[1], 1)`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced a more severe kind of fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud, controlling for financial characteristics and demographic variables. However, due to how two of the three predictor variables of interest are not considered significant, I tested a reduced model. 
+**Severity of Fraud:** The odds ratio was `r round(or_tab$estimate[1], 1)`, 95% CI [`r round(or_tab$conf.low[1], 2)`, `r round(or_tab$conf.high[1], 1)`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced a more severe kind of fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud, controlling for financial characteristics and demographic variables. 
+
+However, in the full model, two of the three fraud-severity indicators (`fraud_lost_money` and `fraud_time_spent_recovering`) did not demonstrate statistically significant associations with self-reported credit standing. To examine the contribution of the amount lost independently, I estimated a reduced set of nested models retaining `fraud_amount_lost_log` alongside the financial and demographic controls. 
 
 ```{r}
 #| label: reduced model
@@ -1518,7 +1518,7 @@ Since the reduced model performed better, I will test the model adding in respon
 dat_red_model <- dat_sub |>
   select(credit_score, fraud_amount_lost,
          emerg_fund_set_aside, risk_tolerance, educ5, gender, income, age_cat) |>
-  drop_na(credit_score, fraud_amount_lost) |>
+  drop_na() |>
   mutate(
     risk_tolerance_c    = risk_tolerance - mean(risk_tolerance),
     fraud_amount_lost_c = fraud_amount_lost - mean(fraud_amount_lost, na.rm = TRUE),
@@ -1529,7 +1529,7 @@ n_dat_red_model <- nrow(dat_red_model)
 
 ```
 
-After dropping missing cases there were `r n_dat_red_model` respondents used in this analysis. Therefore `r n_dat_sub - n_dat_red_model` respondents had missing values and were removed from the analysis. This was `r (n_dat_sub - n_dat_red_model)/(n_dat_sub) * 100`% of the original subset of respondents and were removed under the assumptions stated in the missing data section. Although this is a large proportion of the data being removed I will continue with the analysis while keeping in mind the inferences must be made with caution and this is a larger sample than I was previously going to use.  
+After dropping missing cases there were `r n_dat_red_model` respondents used in this analysis. Therefore `r n_dat_sub - n_dat_red_model` respondents had missing values and were removed from the analysis. This was `r (n_dat_sub - n_dat_red_model)/(n_dat_sub) * 100`% of the original subset of respondents and were removed under the assumptions stated in the missing data section. Although a substantial proportion of respondents were excluded because of missing data, this reduced sample was larger than the initial severity-model sample. The findings should nevertheless be interpreted cautiously because complete-case analysis may introduce selection bias if the excluded respondents differ systematically from those retained.
 
 ```{r}
 #| label: Credit Score counts reduced Q2
@@ -1787,7 +1787,7 @@ prob_plot |>
   theme_minimal()
 ```
 
-The predicted probability plot illustrates a shift in the distribution of self-reported credit standing among respondents who experienced more severe fraud. Respondents who lost the most money to fraud, had a higher proportion of predicted responses in the highest credit-score category (Excellent) and a smaller proportion across the lower categories. This pattern is consistent with a positive association between fraud severity and self-reported credit standing.
+The predicted probability plot illustrates a shift in the distribution of self-reported credit standing among respondents who experienced more severe fraud. Respondents who lost the most money to fraud, had a higher proportion of predicted responses in the highest credit-score category (Excellent) and a smaller proportion across the lower categories. This pattern is consistent with a positive association between the amount of money lost to fraud and predicted self-reported credit standing.
 
 ## Results and Discussion of Question 2
 
@@ -1795,12 +1795,14 @@ I fit a cumulative logit (proportional-odds) model predicting responses to "self
 
 Overall these variable improved fit over the previous models, χ²^2(`r lr_df`) = `r round(lr_stat,2)`, p `r round(lr_p, 3)` but the proportional-odds assumption was confirmed as non of the variables were significant during the proportional-odds test. 
 
-However, when analyzing the odds ratio for the complete model, two of the proxy variables (`fraud_lost_money`, `fraud_time_spent_recovering`) for the severity of fraud were not significant. I tested three additional models with the two variables removed, using only `fraud_amount_lost_log` as the proxy for fraud severity. The reduced, full model that included all of the controls and the predictor of ``fraud_amount_lost_log` significantly improved model fit over the full model χ²(`r round(restricted_comp[2, "df"], 2)`) = `r round(restricted_comp[2, "LR.stat"], 2)`, `r ifelse(restricted_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(restricted_comp[2, "Pr(>Chisq)"], 3)))`. I then added the variables that were removed due to missing values for the two variables that were dropped and reran the analysis (n = `r n_dat_red_model`). However. the proportional-odds assumption did not hold for the following predictors: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")` and so I fit a partial proportional-odds model (`m_nom`) so these variables could vary across the four response thresholds.
+However, when analyzing the odds ratio for the complete model, two of the proxy variables (`fraud_lost_money`, `fraud_time_spent_recovering`) for the severity of fraud were not significant. I tested three additional models with the two variables removed, using only `fraud_amount_lost_log` as the proxy for fraud severity. When comparing the reduced model that included all of the controls (`reduced_model_3`) to the full model that included all three proxy variables, the additional variables did not significantly improve model fit, χ²(`r round(restricted_comp[2, "df"], 2)`) = `r round(restricted_comp[2, "LR.stat"], 2)`, `r ifelse(restricted_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(restricted_comp[2, "Pr(>Chisq)"], 3)))`. 
+
+I then added back the values that were removed due to missingness for the original two variables that were dropped (n = `r n_dat_red_model`) and reran the analysis. However. the proportional-odds assumption did not hold for the following predictors: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")` and so I fit a partial proportional-odds model (`m_nom`) so these variables could vary across the four response thresholds.
 
 The partial proportional-odds model significantly improved model fit over the full reduced model χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`.  
 
-Overall, the odds ratio for every one-unit increase in the log-transformed amount lost, the odds of reporting a higher credit-standing category are multiplied by `r round(or_red$estimate[1],2)`, 95% CI [`r round(or_red$conf.low[1], 2)`, `r round(or_red$conf.high[1], 2)`], `r ifelse(or_red$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_red$p.value[1], 3)))`. Therefore, respondents who experienced more severe fraud had a **`r round(100 * (or_red$estimate[1] - 1))`%  higher odds** of reporting a higher credit-score category than respondents with smaller amounts of money lost. Furthermore, As the amount lost increased from $100 to $100,000, the predicted probability of reporting Excellent credit increased from `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. Conversely, the predicted probability of reporting Very poor credit decreased from `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. These results suggest that experiencing more severe fraud is associated with a shift toward higher self-reported credit standing which does not support my earlier prediction.
+Overall, the odds ratio for every one-unit increase in the log-transformed amount lost, equivalent to a tenfold increase in the amount of money lost, the odds of reporting a higher credit-standing category are multiplied by `r round(or_red$estimate[1],2)`, 95% CI [`r round(or_red$conf.low[1], 2)`, `r round(or_red$conf.high[1], 2)`], `r ifelse(or_red$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_red$p.value[1], 3)))`. Therefore, respondents who experienced more severe fraud had a **`r round(100 * (or_red$estimate[1] - 1))`%  higher odds** of reporting a higher credit-score category than respondents with smaller amounts of money lost. Furthermore, As the amount lost increased from $100 to $100,000, the predicted probability of reporting Excellent credit increased from `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$Excellent[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. Conversely, the predicted probability of reporting Very poor credit decreased from `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100], accuracy = 0.1)` to `r scales::percent(prob_tab$"Very poor"[prob_tab$Amount_Lost == 100000], accuracy = 0.1)`. These results suggest that experiencing more severe fraud is associated with a shift toward higher self-reported credit standing which does not support my earlier prediction.
 
 # Discussion 
 
-Overall, the findings provided mixed support for the research expectations. Question 1 showed the expected relationship between fraud experience and credit standing, whereas Question 2 revealed an unexpected positive association between fraud severity and credit standing. One possible explanation is that, even after controlling for income, other factors related to financial resources and wealth may help explain this relationship. For example, individuals with greater financial resources may be more likely to experience larger dollar losses simply because they have more money available to be targeted. Therefore, the amount of money lost may not necessarily reflect greater financial vulnerability or poorer financial standing, but rather differences in individuals' financial circumstances and capacity to absorb losses. These findings should be interpreted cautiously, as the observational nature of the data prevents causal conclusions, and self-reported fraud experiences and credit standing may be subject to reporting or measurement limitations. Nevertheless, the findings highlight the importance of distinguishing between experiencing fraud and the financial severity of that experience when examining the relationship between fraud and financial well-being.
+Overall, the findings provided mixed support for the research expectations. Question 1 showed the expected relationship between fraud experience and credit standing, whereas Question 2 revealed an unexpected positive association between fraud severity and credit standing. One possible explanation is that, even after controlling for income, other factors related to financial resources and wealth may help explain this relationship. For example, individuals with greater financial resources may be more likely to experience larger dollar losses because they have more money available to be targeted or they could have more capacity to absorb monetary losses than people who experienced smaller monetary losses. Therefore, the amount of money lost may not necessarily reflect greater financial vulnerability or poorer financial standing, but rather differences in individuals' financial circumstances and capacity to absorb losses. These findings should be interpreted cautiously, as the observational nature of the data prevents causal conclusions, and self-reported fraud experiences and credit standing may be subject to reporting or measurement limitations. Additionally, the measures of fraud severity capture only certain aspects of the experience, such as the amount of money lost and the time spent recovering, and may not fully reflect the emotional or broader financial consequences of fraud, especially in the final reduced model that only used one proxy varaible for fraud severity. The use of complete-case analysis may also introduce selection bias if respondents excluded due to missing data differ systematically from those included in the analysis. Nevertheless, the findings highlight the importance of distinguishing between experiencing fraud and the financial severity of that experience when examining the relationship between fraud and financial well-being.
