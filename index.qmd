@@ -357,8 +357,10 @@ shed_clean <- shed_clean %>%
                                     "Other (mobile home, boat, RV, van, etc.)")),
 
     sexual_orientation = factor(str_trim(sexual_orientation),
-                                 levels = c("Gay or lesbian", "Straight, that is, not gay",
-                                            "Bisexual", "Something else")),
+                                 levels = c("Gay or lesbian", 
+                                            "Straight, that is, not gay",
+                                            "Bisexual", 
+                                            "Something else")),
 
     financial_decision_maker = factor(str_trim(financial_decision_maker),
                                        levels = c("I make all or most of the decisions",                                                  "Another household member and I share in the decisions", "Another household member makes all or most of the decisions")),
