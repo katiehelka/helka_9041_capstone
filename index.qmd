@@ -389,8 +389,10 @@ One perception of credit is the perceived credit standing of consumers. Consumer
 
 Is experiencing fraud or a scam associated with self-reported credit standing, after accounting for financial characteristics and demographic factors?
 
-This will be analyzed in two parts: 
+This will be analyzed in two parts:
+
 Question 1: Is experiencing fraud associated with self-reported credit standing? 
+
 Question 2: Is the severity of the fraud experienced associated with self-reported credit standing? 
 
 ### Variables of Interest
@@ -416,7 +418,7 @@ Therefore, the predictor variables of interest relate to experiencing fraud and 
 
 ### Prediction:
 
-I expect that both the occurrence of fraud and the resulting severity of the fraud will be associated with lower self-reported credit scores, even when the fraud was unrelated to credit specifically. I expect these results because victims may generalize the experience to their overall sense of financial security, undermining their overall sense of financial wellbeing. 
+I expect that both the occurrence of fraud and the resulting severity of the fraud will be associated with lower self-reported credit scores, even when the fraud was unrelated to credit specifically. I expect these results because victims may generalize the experience to their overall sense of financial security, undermining their overall sense of financial well-being. 
 
 # Methods
 
