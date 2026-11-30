@@ -97,7 +97,7 @@ shed_selected <- shed_raw_clean |>
 #| label: variable names
 #| include: False
 
-shed_clean <- shed_selected %>%
+shed_clean <- shed_selected |>
   rename(
     # Financial Well-Being (CFPB 5-item short form)
     wb_1 = b0_a, wb_2 = b0_b, wb_3 = b0_c, wb_4 = b1_a, wb_5 = b1_b,
@@ -320,7 +320,7 @@ across(wb_4:wb_5, ~ factor(
 
 # NOMINAL (unordered) CATEGORICAL ITEMS
 
-shed_clean <- shed_clean %>%
+shed_clean <- shed_clean |>
   mutate(
     gender = factor(str_trim(gender), levels = c("Male", "Female")),
     
@@ -1026,7 +1026,7 @@ prob_diff <- as_tibble_row(
 
 ```
 
-Therefore, after someone has experienced fraud they are more likely to choose a lower credit-score category compared to someone who has not experienced fraud.  Specifically, the difference in probability of someone who experienced fraud compared to someone who didn't reporting `Very poor` credit standing was `r round(prob_diff[2], 3)`%, `Poor` credit standing was  `r round(prob_diff[3], 3)`%, `Fair` credit standing was `r round(prob_diff[4], 3)`, `Good` credit standing was `r round(prob_diff[5], 3)` and `Excellent` credit standing was `r round(prob_diff[6], 3)`. Overall, there is a decrease in the probability of reporting Excellent credit standing and the remaining categories increased to encompass this difference.  
+Therefore, after someone has experienced fraud they are more likely to choose a lower credit-score category compared to someone who has not experienced fraud.  Specifically, the difference in probability of someone who experienced fraud compared to someone who didn't reporting `Very poor` credit standing was `r round(prob_diff[2], 3)`%, `Poor` credit standing was  `r round(prob_diff[3], 3)`%, `Fair` credit standing was `r round(prob_diff[4], 3)`%, `Good` credit standing was `r round(prob_diff[5], 3)`% and `Excellent` credit standing was `r round(prob_diff[6], 3)`%. Overall, there is a decrease in the probability of reporting Excellent credit standing and the remaining categories increased to encompass this difference.  
 
 #### Plotting Predicted Category Probabilities
 
@@ -1063,7 +1063,7 @@ I fit a cumulative logit (proportional-odds) model predicting responses to "self
 
 Overall these variable improved fit over the previous models, χ²^2(`r lr_df`) = `r round(lr_stat,2)`, p `r round(lr_p, 3)`. However. the proportional-odds assumption did not hold for the following predictors: `r paste(paste0(significant_vars$variable, ", χ²(", significant_vars$Df, ") = ", round(significant_vars$LRT, 2), ", *p* ", ifelse(significant_vars[["Pr(>Chi)"]] < .001, "< .001", paste0("= ", round(significant_vars[["Pr(>Chi)"]], 3)))), collapse = "; ")` and so I fit a partial proportional-odds model (`m_nom`) so these variables could vary across the four response thresholds.
 
-The partial proportional-odds model significantly improved model fit over the full model χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`. Overall, the odds ratio between respondents who experienced fraud compared to those who did not was `r or_tab$estimate[1]`, 95% CI [`r or_tab$conf.low[1]`, `r or_tab$conf.high[1]`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud. Furthermore, the predicted difference in probability of someone who experienced fraud compared to someone who didn't experience fraud for Very poor credit standing was `r round(prob_diff[2], 3)`%, Poor credit standing was  `r round(prob_diff[3], 3)`%, Fair credit standing was `r round(prob_diff[4], 3)`, Good credit standing was `r round(prob_diff[5], 3)` and Excellent credit standing was `r round(prob_diff[6], 3)`. These results suggest that experiencing fraud is associated with a shift toward lower self-reported credit standing which supports my earlier prediction. 
+The partial proportional-odds model significantly improved model fit over the full model χ²(`r m_nom_comp[2, "df"]`) = `r round(m_nom_comp[2, "LR.stat"], 2)`, `r ifelse(m_nom_comp[2, "Pr(>Chisq)"] < .001, "*p* < .001", paste0("*p* = ", round(m_nom_comp[2, "Pr(>Chisq)"], 3)))`. Overall, the odds ratio between respondents who experienced fraud compared to those who did not was `r or_tab$estimate[1]`, 95% CI [`r or_tab$conf.low[1]`, `r or_tab$conf.high[1]`], `r ifelse(or_tab$p.value[1] < .001, "*p* < .001", paste0("*p* = ", round(or_tab$p.value[1], 3)))`. Therefore. respondents who experienced fraud had a **`r round(100 * (1 - or_tab$estimate[1]))`%  lower odds** of reporting a higher credit-score category than respondents who did not experience fraud. Furthermore, the predicted difference in probability of someone who experienced fraud compared to someone who didn't experience fraud for Very poor credit standing was `r round(prob_diff[2], 3)`%, Poor credit standing was  `r round(prob_diff[3], 3)`%, Fair credit standing was `r round(prob_diff[4], 3)`%, Good credit standing was `r round(prob_diff[5], 3)`% and Excellent credit standing was `r round(prob_diff[6], 3)`%. These results suggest that experiencing fraud is associated with a shift toward lower self-reported credit standing which supports my earlier prediction. 
 
 ## Question 2: Is the severity of the fraud experienced associated with lower self-perceived credit score among consumers who experienced fraud? 
 ```{r}
